@@ -66,8 +66,14 @@ public final class BadBlocks implements ModInitializer {
         });
         d.register(literal("bb").then(text));
         d.register(literal("badblocks").then(literal("say").then(text))
+            .then(literal("personality").executes(c->{
+                var p=c.getSource().getPlayerOrException();
+                var e=game==null?null:game.sessions.get(p.getUUID());
+                p.sendSystemMessage(Component.literal(e==null?"Сначала ударь блок":"◆ Характер — "+e.voice.trait()+" · Злость "+e.mind.anger+"%"));
+                return 1;
+            }))
             .then(literal("status").executes(c->{if(game!=null)game.status(c.getSource().getPlayerOrException());return 1;}))
-            .then(literal("help").executes(c->{c.getSource().sendSuccess(()->Component.literal("/bb <текст> • /badblocks status"),false);return 1;}))
+            .then(literal("help").executes(c->{c.getSource().sendSuccess(()->Component.literal("/bb <текст> • /badblocks status • /badblocks personality • /bbstream"),false);return 1;}))
             .then(literal("nsfw").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                 .then(literal("on").executes(c->mode(c.getSource(),true)))
                 .then(literal("off").executes(c->mode(c.getSource(),false))))

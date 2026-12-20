@@ -51,6 +51,7 @@ final class Encounter {
         for(ServerPlayer p:world.players())if(near(p,cfg.chatRadius)||p.getUUID().equals(target))p.sendSystemMessage(line);
     }
     void speak(String line,long now){
+        if(!cfg.nsfw)line=Language.mask(line,true,List.of());
         remember("Блок: "+line);
         var color=mind.anger>=81?ChatFormatting.RED:mind.anger>=41?ChatFormatting.GOLD:ChatFormatting.AQUA;
         chat(Component.literal("◆ ").append(state().getBlock().getName()).withStyle(color)
@@ -65,7 +66,7 @@ final class Encounter {
             bubble.setFlags(Display.TextDisplay.FLAG_SHADOW);bubble.setViewRange(cfg.chatRadius/64f);
             bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));world.addFreshEntity(bubble);
         }
-        bubble.setText(Component.literal(line).withStyle(color));
+        bubble.setText(Component.literal("▸ "+line).withStyle(color));
         expire=now+90+line.length();
         world.playSound(null,pos,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.38f,1.5f-mind.anger*.009f);
     }

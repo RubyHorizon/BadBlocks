@@ -18,10 +18,11 @@ public final class Config {
     public static final class Ai {
         public String apiUrl="",model="",token="",tokenEnv="BADBLOCKS_API_TOKEN";
         public boolean enabled=false,allowHttp=false;
-        public boolean claudeCode=true;
+        public boolean claudeCode=false;
         transient boolean messages;
         void connectLocal(){
-            if(!claudeCode||!apiUrl.isBlank())return;
+            if(!enabled||!claudeCode||!apiUrl.isBlank())return;
+            enabled=false;
             Path home=Path.of(System.getProperty("user.home"));
             if(!Files.isRegularFile(home.resolve(".claude/badblocks-opt-in")))return;
             try{
@@ -38,7 +39,11 @@ public final class Config {
     }
     public static Config load(Path path) throws Exception {
         Files.createDirectories(path.getParent());
-        if(Files.notExists(path)) Files.writeString(path,JSON.toJson(new Config()));
+        if(Files.notExists(path)){
+            var fresh=new Config();
+            fresh.ai.enabled=fresh.ai.claudeCode=Files.isRegularFile(Path.of(System.getProperty("user.home"),".claude","badblocks-opt-in"));
+            Files.writeString(path,JSON.toJson(fresh));
+        }
         Config c=JSON.fromJson(Files.readString(path),Config.class);
         Objects.requireNonNull(c.ai);
         c.excludedBlocks=List.copyOf(c.excludedBlocks);

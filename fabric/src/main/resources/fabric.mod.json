@@ -1,6 +1,6 @@
 {
  "schemaVersion":1,"id":"badblocks","version":"${version}","name":"BadBlocks","environment":"*",
- "entrypoints":{"main":["net.rubyhorizon.badblocks.fabric.BadBlocks"]},
+ "entrypoints":{"client":["net.rubyhorizon.badblocks.fabric.client.Streamer"],"main":["net.rubyhorizon.badblocks.fabric.BadBlocks"]},
  "mixins":["badblocks.mixins.json"],
  "depends":{"minecraft":"26.4.1","java":">=25","fabricloader":">=0.20.1","fabric-api":"*"}
 }

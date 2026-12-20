@@ -1,4 +1,4 @@
 {
  "required":true,"package":"net.rubyhorizon.badblocks.fabric.mixin","compatibilityLevel":"JAVA_25",
- "mixins":["MiningMixin"],"injectors":{"defaultRequire":1}
+ "client":["ChatMask","BubbleMask"],"mixins":["MiningMixin"],"injectors":{"defaultRequire":1}
 }
