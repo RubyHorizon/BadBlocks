@@ -47,7 +47,7 @@ public final class BadBlocks implements ModInitializer {
         d.register(literal("badblocks").then(literal("say").then(text))
             .then(literal("status").executes(c->{if(game!=null)game.status(c.getSource().getPlayerOrException());return 1;}))
             .then(literal("help").executes(c->{c.getSource().sendSuccess(()->Component.literal("/bb <текст> • /badblocks status"),false);return 1;}))
-            .then(literal("reload").requires(s->s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(c->{
+            .then(literal("reload").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(c->{
                 try{
                     Config settings=Config.load(PATH);
                     var next=new Game(c.getSource().getServer(),settings);
@@ -57,3 +57,4 @@ public final class BadBlocks implements ModInitializer {
             })));
     }
 }
+
