@@ -31,7 +31,7 @@ public final class Streamer implements ClientModInitializer {
             }else save();
         }catch(Exception e){options.banWords=options.allProfanity=true;}
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->dispatcher.register(
-            ClientCommandManager.literal("bbstream").executes(c->{
+            ClientCommands.literal("bbstream").executes(c->{
                 Minecraft mc=Minecraft.getInstance();
                 mc.schedule(()->mc.gui.setScreen(new Panel()));
                 return 1;
