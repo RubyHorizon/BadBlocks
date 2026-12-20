@@ -17,6 +17,7 @@ public final class Config {
     public Ai ai=new Ai();
     public static final class Ai {
         public String apiUrl="",model="",token="",tokenEnv="BADBLOCKS_API_TOKEN";
+        transient String localSecret;
         public boolean enabled=false,allowHttp=false;
         public boolean claudeCode=false;
         transient boolean messages;
@@ -32,7 +33,7 @@ public final class Config {
                 String selected=env.get("ANTHROPIC_MODEL").getAsString();
                 String secret=env.get("ANTHROPIC_AUTH_TOKEN").getAsString();
                 if(!base.startsWith("https://")||selected.isBlank()||secret.isBlank())return;
-                apiUrl=base;model=selected;token=secret;messages=true;enabled=true;
+                apiUrl=base;model=selected;localSecret=secret;messages=true;enabled=true;
             }catch(Exception ignored){enabled=false;}
         }
         public int timeoutSeconds=10,intervalSeconds=3,dailyLimit=1000,concurrency=4;
@@ -41,7 +42,6 @@ public final class Config {
         Files.createDirectories(path.getParent());
         if(Files.notExists(path)){
             var fresh=new Config();
-            fresh.ai.enabled=fresh.ai.claudeCode=Files.isRegularFile(Path.of(System.getProperty("user.home"),".claude","badblocks-opt-in"));
             Files.writeString(path,JSON.toJson(fresh));
         }
         Config c=JSON.fromJson(Files.readString(path),Config.class);

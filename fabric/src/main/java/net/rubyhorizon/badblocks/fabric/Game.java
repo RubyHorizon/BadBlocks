@@ -138,14 +138,14 @@ public final class Game {
         long rev=++e.revision;
         if(!cfg.ai.enabled){respond(e,p,local);return;}
         var context=new HashMap<String,Object>();
-        context.put("nsfw",cfg.nsfw);context.put("input",input);context.put("voice",e.voice.trait());context.put("block",e.id);
+        context.put("nsfw",cfg.nsfw);context.put("input",input);context.put("voice",e.voice.trait());context.put("wish",e.voice.hello());context.put("block",e.id);
         context.put("anger",e.mind.anger);context.put("history",List.copyOf(e.history));
         var w=e.world;var pos=e.pos;var hand=p.getMainHandItem();
         context.put("tool",BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
         context.put("durability",hand.getMaxDamage()-hand.getDamageValue());
         context.put("enchantments",hand.getEnchantments().toString());
         context.put("time",w.getDefaultClockTime()%24000);context.put("rain",w.isRaining());
-        context.put("light",w.getBrightness(LightLayer.BLOCK,pos));
+        context.put("blockLight",w.getBrightness(LightLayer.BLOCK,pos));context.put("skyLight",w.getBrightness(LightLayer.SKY,pos));
         context.put("world",w.dimension().identifier().toString());
         context.put("biome",w.getBiome(pos).unwrapKey().map(x->x.identifier().toString()).orElse("?"));
         context.put("neighbors",Arrays.stream(Direction.values()).map(pos::relative).filter(w::isLoaded)
