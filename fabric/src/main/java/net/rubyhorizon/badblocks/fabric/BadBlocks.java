@@ -35,6 +35,14 @@ public final class BadBlocks implements ModInitializer {
             if(d.getRoot().getChild("badblocks").getChild("say").getChild("text")==null)throw new AssertionError();
             try{Class.forName("net.minecraft.server.level.ServerPlayerGameMode",false,getClass().getClassLoader());}
             catch(Exception ex){throw new IllegalStateException(ex);}
+            try {
+                net.minecraft.world.entity.Display.class.getMethod("setTransformation",com.mojang.math.Transformation.class);
+                net.minecraft.world.entity.Display.TextDisplay.class.getMethod("setText",Component.class);
+                net.minecraft.world.entity.Interaction.class.getMethod("setWidth",float.class);
+                for(String name:java.util.List.of("Walker$1","Walker$2","Encounter$1"))
+                    Class.forName(BadBlocks.class.getPackageName()+"."+name,false,getClass().getClassLoader());
+                LOG.info("Display and hitbox access OK");
+            } catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
             LOG.info("BadBlocks command tree and mixin OK");
         }
     }
@@ -57,4 +65,5 @@ public final class BadBlocks implements ModInitializer {
             })));
     }
 }
+
 
