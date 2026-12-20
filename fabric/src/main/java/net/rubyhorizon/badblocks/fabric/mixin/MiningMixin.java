@@ -10,12 +10,24 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 
 @Mixin(ServerPlayerGameMode.class)
 abstract class MiningMixin {
+    @Unique private BlockPos badblocks$blocked;
     @Shadow @Final protected ServerPlayer player;
     @Inject(method="handleBlockBreakAction",at=@At("HEAD"),cancellable=true)
     private void badblocks$start(BlockPos pos,Action action,Direction face,int limit,int seq,CallbackInfo ci){
         if(BadBlocks.game==null)return;
-        if(action==Action.ABORT_DESTROY_BLOCK)BadBlocks.game.cancel(player);
-        if(action==Action.START_DESTROY_BLOCK&&pos.getY()<=limit&&BadBlocks.game.start(player,pos))ci.cancel();
+        if(action==Action.START_DESTROY_BLOCK){
+            badblocks$blocked=null;
+            if(pos.getY()<=limit&&BadBlocks.game.start(player,pos)){
+                badblocks$blocked=pos.immutable();
+                ci.cancel();
+            }
+        }else if(pos.equals(badblocks$blocked)){
+            if(action==Action.ABORT_DESTROY_BLOCK){
+                BadBlocks.game.cancel(player);
+                badblocks$blocked=null;
+            }
+            ci.cancel();
+        }
     }
     @Inject(method="destroyBlock",at=@At("HEAD"),cancellable=true)
     private void badblocks$check(BlockPos pos,CallbackInfoReturnable<Boolean> ci){
