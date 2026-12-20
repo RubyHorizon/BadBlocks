@@ -1,4 +1,5 @@
-package net.rubyhorizon.badblocks.fabric;
+package net.rubyhorizon.badblocks.fabric.mixin;
+import net.rubyhorizon.badblocks.fabric.*;
 
 import net.minecraft.server.level.*;
 import net.minecraft.core.*;

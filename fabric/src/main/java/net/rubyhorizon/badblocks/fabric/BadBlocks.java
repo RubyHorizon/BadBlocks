@@ -15,7 +15,7 @@ import static net.minecraft.commands.Commands.*;
 
 public final class BadBlocks implements ModInitializer {
     static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("BadBlocks");
-    static Game game;
+    public static Game game;
     static final java.nio.file.Path PATH=FabricLoader.getInstance().getConfigDir().resolve("badblocks.json");
     public void onInitialize(){
         ServerLifecycleEvents.SERVER_STARTED.register(s->{

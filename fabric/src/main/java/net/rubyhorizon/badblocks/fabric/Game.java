@@ -15,8 +15,8 @@ import java.util.*;
 import java.nio.file.*;
 import java.util.concurrent.*;
 
-final class Game {
-    record Key(ServerLevel world,BlockPos pos){}
+public final class Game {
+    public record Key(ServerLevel world,BlockPos pos){}
     record Mining(Encounter e,long start){}
     final Map<Key,Encounter> active=new LinkedHashMap<>();
     final Map<UUID,Encounter> sessions=new HashMap<>();
@@ -56,7 +56,7 @@ final class Game {
             }catch(Exception ex){BadBlocks.LOG.warn("Cannot save anger",ex);}
         });
     }
-    void forget(Key k){
+    public void forget(Key k){
         Encounter e=active.remove(k);
         if(e==null)return;
         stash(e);e.close();sessions.values().removeIf(x->x==e);
@@ -72,16 +72,16 @@ final class Game {
         return p.isAlive()&&p.isWithinBlockInteractionRange(pos,1)&&w.mayInteract(p,pos)
             &&!server.isUnderSpawnProtection(w,pos,p)&&!p.blockActionRestricted(w,pos,p.gameMode());
     }
-    boolean canMine(ServerPlayer p,BlockPos pos){
+    public boolean canMine(ServerPlayer p,BlockPos pos){
         if(!applies(p,pos))return true;
         var e=active.get(new Key(p.level(),pos));
         return e!=null&&e.exists()&&e.allowed(p,now())&&access(p,pos)&&(p.isCreative()||p.hasCorrectToolForDrops(e.state()));
     }
-    void cancel(ServerPlayer p){
+    public void cancel(ServerPlayer p){
         var m=mining.remove(p.getUUID());
         if(m!=null)m.e.world.destroyBlockProgress(p.getId(),m.e.pos,-1);
     }
-    boolean start(ServerPlayer p,BlockPos pos){
+    public boolean start(ServerPlayer p,BlockPos pos){
         cancel(p);
         if(!applies(p,pos)||!access(p,pos))return false;
         var k=new Key(p.level(),pos.immutable());
