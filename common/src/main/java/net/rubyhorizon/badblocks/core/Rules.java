@@ -1,0 +1,58 @@
+package net.rubyhorizon.badblocks.core;
+
+import java.util.*;
+
+public final class Rules {
+    public record Voice(String trait,String hello,String hint) {}
+    public record Answer(String message,int anger_delta,String intent,boolean allow_break) {}
+    public static final Voice DEFAULT=new Voice("осторожный","Эй! Сначала объясни, зачем я тебе.","объясни");
+    public static Map<String,Voice> voices(){
+        var map=new TreeMap<String,Voice>();
+        for(String row: DATA.strip().split("\\R")){
+            String[] v=row.strip().split("\\|");
+            for(String name:v[0].split(" ")) map.put("minecraft:"+name,new Voice(v[1],v[2],v[3]));
+        }
+        return map;
+    }
+    private static final String DATA="""
+        stone cobblestone granite andesite diorite tuff|упрямый|Я тут тысячу лет стою. Что будешь строить?|стро
+        deepslate cobbled_deepslate basalt blackstone|ворчливый|Потише! Тут соседи спят.|тих
+        dirt grass_block mud clay farmland|обидчивый|Даже не поздороваешься?|привет
+        sand red_sand gravel sandstone|паникёр|А если я упаду? Пообещай поймать!|пойма
+        oak_log spruce_log birch_log mangrove_log cherry_log pale_oak_log jungle_log dark_oak_log acacia_log|лесник|Посадишь саженец вместо меня?|посаж
+        oak_planks spruce_planks birch_planks bricks|мастер|Буду крышей или полом?|дом
+        coal_ore deepslate_coal_ore coal_block|заботливый|Тебе холодно там, наверху?|холод
+        iron_ore deepslate_iron_ore iron_block|кузнец|На что пойдёт железо?|кирк
+        gold_ore deepslate_gold_ore gold_block nether_gold_ore|тщеславный|Скажи, кто здесь ярче всех?|крас
+        copper_ore deepslate_copper_ore copper_block|изобретатель|Ты хоть знаешь, что такое молниеотвод?|молни
+        diamond_ore deepslate_diamond_ore diamond_block|подозрительный|Дай слово, что не бросишь меня в лаву.|обещ
+        emerald_ore deepslate_emerald_ore emerald_block|торговец|А что я получу взамен?|сделк
+        redstone_ore deepslate_redstone_ore redstone_block|вспыльчивый|Не замыкай мне контакты!|спокой
+        lapis_ore deepslate_lapis_ore lapis_block bookshelf|мудрец|Что хочешь зачаровать?|чар
+        obsidian crying_obsidian bedrock ancient_debris|гордый|Сначала прояви уважение.|уваж
+        glass glass_pane ice packed_ice blue_ice|хрупкий|Только аккуратно, ладно?|аккурат
+        chest barrel furnace crafting_table|хозяйственный|Куда меня переставишь?|дом
+        netherrack magma_block glowstone|задира|Слабо меня разозлить?|слабо
+        snow snow_block slime_block honey_block|шутник|Давай сначала сыграем в догонялки!|игр
+        end_stone purpur_block|загадочный|Конец или начало?|начал
+        """;
+    public static Answer reply(Voice v,String input,int turns){
+        String s=input.toLowerCase(Locale.ROOT);
+        if(s.matches(".*(дурак|сломаю|заткнись|слабо|злись|идиот|stupid).*"))
+            return new Answer("Ах так?! Ну держись!",22,"warn",false);
+        if(s.contains(v.hint()) || s.matches(".*(пожалуйста|прошу|прости|извини|please|спасибо).*") || turns>=3)
+            return new Answer("Договорились. Забирай меня!",-15,"surrender",true);
+        return new Answer(turns==1 ? v.hello() : "Попроси по-хорошему, и я подумаю.",4,"talk",false);
+    }
+    public static final class Mind {
+        public int anger,hp=20;
+        public boolean hostile(){return anger>=81;}
+        public void change(int n){anger=Math.clamp((long)anger+n,0,100);}
+        public void calm(){anger=0;hp=20;}
+        public boolean hit(boolean tool,int damage){
+            if(!hostile() || !tool)return false;
+            hp-=Math.clamp(damage,3,8);
+            return hp<=0;
+        }
+    }
+}
