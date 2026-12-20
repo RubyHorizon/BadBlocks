@@ -39,7 +39,7 @@ final class Encounter {
     boolean exists(){return world.isLoaded(pos)&&name(state()).equals(id);}
     boolean near(ServerPlayer p,int radius){
         return p!=null&&p.isAlive()&&!p.isSpectator()&&p.level()==world&&
-            p.position().distanceToSqr(pos.getCenter())<=radius*(double)radius;
+            p.position().distanceToSqr(Vec3.atCenterOf(pos))<=radius*(double)radius;
     }
     boolean allowed(ServerPlayer p,long now){return permits.getOrDefault(p.getUUID(),-1L)>now;}
     void remember(String line){
@@ -62,7 +62,7 @@ final class Encounter {
             bubble.setBillboardConstraints(Display.BillboardConstraints.CENTER);
             bubble.setLineWidth(180);bubble.setBackgroundColor(0xB8201B30);
             bubble.setFlags(Display.TextDisplay.FLAG_SHADOW);bubble.setViewRange(cfg.chatRadius/64f);
-            bubble.setPos(pos.getCenter().add(0,.72,0));world.addFreshEntity(bubble);
+            bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));world.addFreshEntity(bubble);
         }
         bubble.setText(Component.literal(line).withStyle(color));
         expire=now+90+line.length();
@@ -78,7 +78,7 @@ final class Encounter {
         hitAt=now+8;last=now;target=p.getUUID();revision++;
         var state=state();
         boolean suitable=p.isCreative()||p.hasCorrectToolForDrops(state)&&
-            (p.getMainHandItem().getDestroySpeed(state)>1||state.getTags().noneMatch(t->t.location().getPath().startsWith("mineable/")));
+            (p.getMainHandItem().getDestroySpeed(state)>1||state.getTags().noneMatch(t->t.identifier().getPath().startsWith("mineable/")));
         if(!suitable){speak("Щекотно! Подбери инструмент для этого блока.",now);return;}
         if(mind.hit(true,(int)p.getMainHandItem().getDestroySpeed(state)))yieldTo(p,now,"Ладно, победил! Я складываю лапки.");
         else speak("Ой! Ещё держусь. ♥ "+mind.hp,now);
@@ -101,7 +101,7 @@ final class Encounter {
             else if(now%2==0)walker.move(p);
             if(bubble!=null)bubble.setPos(walker.feet.add(0,1.65,0));
         }
-        Vec3 from=walker==null?pos.getCenter().add(0,.58,0):walker.feet.add(0,.8,0);
+        Vec3 from=walker==null?Vec3.atCenterOf(pos).add(0,.58,0):walker.feet.add(0,.8,0);
         Vec3 to=p.position().add(0,.95,0);
         if(mind.anger>=21&&cfg.visuals&&now%12==0)
             world.sendParticles(ParticleTypes.ANGRY_VILLAGER,from.x,from.y+.35,from.z,2,.19,.1,.19,0);
@@ -127,7 +127,7 @@ final class Encounter {
     }
     void stopFight(){
         if(walker!=null){walker.close();walker=null;}
-        if(bubble!=null)bubble.setPos(pos.getCenter().add(0,.72,0));
+        if(bubble!=null)bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));
         spit=null;
     }
     void close(){revision++;stopFight();if(bubble!=null)bubble.discard();}
