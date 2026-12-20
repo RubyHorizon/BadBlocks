@@ -109,7 +109,9 @@ public final class Game {
             e.turns.putIfAbsent(id,0);
             e.revision++;
             e.mind.change(first?4:13);
-            e.speak(first?e.voice.hello():cfg.nsfw&&e.mind.anger>=41?"Да какого хрена ты долбишь, блядь?!":e.mind.hostile()?"Всё! Я за тобой!":e.mind.anger>=41?"Получай!":"Зачем опять бьёшь?!",now());
+            if(first||e.mind.hostile()||e.mind.anger/20!=(e.mind.anger-13)/20)
+                e.speak(first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":cfg.nsfw&&e.mind.anger>=41?
+                    (e.mind.anger>=60?"Да отстань ты, блядь!":"Какого хрена ты долбишь?!"):e.mind.anger>=41?"Получай!":"Зачем опять бьёшь?!",now());
             if(first){
                 p.sendSystemMessage(Component.literal("Ответь через /bb <текст> или /badblocks say <текст>"));
                 ask(e,p,"Первый удар",null);

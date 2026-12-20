@@ -62,7 +62,8 @@ final class Encounter {
                 public boolean shouldBeSaved(){return false;}
             };
             bubble.setBillboardConstraints(Display.BillboardConstraints.CENTER);
-            bubble.setLineWidth(180);bubble.setBackgroundColor(0xB8201B30);
+            bubble.setTransformation(new com.mojang.math.Transformation(null,null,new org.joml.Vector3f(.52f),null));
+            bubble.setLineWidth(165);bubble.setBackgroundColor(0xB8201B30);
             bubble.setFlags(Display.TextDisplay.FLAG_SHADOW);bubble.setViewRange(cfg.chatRadius/64f);
             bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));world.addFreshEntity(bubble);
         }
@@ -101,11 +102,11 @@ final class Encounter {
         if(mind.hostile()&&cfg.visuals){
             if(walker==null)walker=new Walker(world,pos,p,attacker->strike(attacker,world.getServer().getTickCount()));
             else if(now%2==0)walker.move(p);
-            if(bubble!=null)bubble.setPos(walker.feet.add(0,1.65,0));
+            if(bubble!=null)bubble.setPos(walker.feet.add(0,1.78,0));
         }
         Vec3 from=walker==null?Vec3.atCenterOf(pos).add(0,.58,0):walker.feet.add(0,.8,0);
         Vec3 to=p.position().add(0,.95,0);
-        if(mind.anger>=21&&cfg.visuals&&now%12==0)
+        if(walker==null&&mind.anger>=21&&cfg.visuals&&now%12==0)
             world.sendParticles(ParticleTypes.ANGRY_VILLAGER,from.x,from.y+.35,from.z,2,.19,.1,.19,0);
         if(spit!=null){
             Vec3 next=spit.lerp(aim,1.0/flight);
@@ -118,7 +119,7 @@ final class Encounter {
             }
         }
         if(now<attackAt||mind.anger<41||!clear(from,to,p))return;
-        if(mind.hostile()&&from.distanceToSqr(to)<4){
+        if(mind.hostile()&&from.distanceToSqr(to)<6.25){
             if(walker!=null)walker.punch=4;
             if(!p.isCreative())p.hurtServer(world,world.damageSources().generic(),cfg.attackDamage);
             attackAt=now+cfg.attackCooldownTicks;

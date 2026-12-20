@@ -71,7 +71,7 @@ final class Walker {
     void move(ServerPlayer target){
         tick++;
         Vec3 delta=target.position().subtract(feet).multiply(1,0,1);
-        boolean walk=delta.length()>1.25;
+        boolean walk=delta.length()>2.35;
         double phase=tick*.88,beat=Math.sin(phase),lift=Math.abs(beat);
         Vec3 step=walk?delta.normalize().scale(.235):Vec3.ZERO;
         Vec3 next=feet.add(step);
