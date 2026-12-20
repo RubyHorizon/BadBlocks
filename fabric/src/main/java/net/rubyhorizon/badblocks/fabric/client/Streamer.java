@@ -37,6 +37,22 @@ public final class Streamer implements ClientModInitializer {
                 return 1;
             })));
     }
+    static void refresh(){
+        var mc=Minecraft.getInstance();
+        mc.gui.hud.getChat().rescaleChat();
+        if(mc.level!=null)for(var e:mc.level.entitiesForRendering()){
+            if(e instanceof net.minecraft.world.entity.Display.TextDisplay display){
+                boolean bans=options.banWords,all=options.allProfanity;
+                options.banWords=options.allProfanity=false;
+                Component raw;
+                try{raw=display.getText();}finally{options.banWords=bans;options.allProfanity=all;}
+                if(raw.getString().startsWith("▸ ")){
+                    display.setText(Component.empty());
+                    display.setText(raw);
+                }
+            }
+        }
+    }
     public static Component filter(Component original){
         if(!options.banWords&&!options.allProfanity)return original;
         String s=original.getString();
@@ -55,7 +71,7 @@ public final class Streamer implements ClientModInitializer {
                 addRenderableWidget(Button.builder(label(bans),b->{
                     if(bans)options.banWords=!options.banWords;
                     else options.allProfanity=!options.allProfanity;
-                    save();b.setMessage(label(bans));
+                    save();refresh();b.setMessage(label(bans));
                 }).bounds(width/2-110,height/2+(bans?-24:1),220,20).build());
             }
             addRenderableWidget(Button.builder(Component.literal("Готово"),b->onClose())
