@@ -1,0 +1,190 @@
+package net.rubyhorizon.badblocks.fabric;
+
+import net.rubyhorizon.badblocks.core.*;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.LivingEntity;
+import java.util.*;
+import java.nio.file.*;
+import java.util.concurrent.*;
+
+final class Game {
+    record Key(ServerLevel world,BlockPos pos){}
+    record Mining(Encounter e,long start){}
+    final Map<Key,Encounter> active=new LinkedHashMap<>();
+    final Map<UUID,Encounter> sessions=new HashMap<>();
+    final Map<UUID,Mining> mining=new HashMap<>();
+    final Brain brain=new Brain();
+    final MinecraftServer server;
+    final Config cfg;
+    final Path file;
+    final LinkedHashMap<String,Integer> memory=new LinkedHashMap<>();
+    final ExecutorService io=Executors.newSingleThreadExecutor();
+    Game(MinecraftServer server,Config cfg) throws Exception {
+        this.server=server;this.cfg=cfg;
+        file=server.getWorldPath(LevelResource.ROOT).resolve("data/badblocks-v2.json");
+        if(cfg.persist&&Files.exists(file)){
+            var obj=com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            obj.entrySet().stream().limit(10000).forEach(e->memory.put(e.getKey(),e.getValue().getAsInt()));
+        }
+    }
+    long now(){return server.getTickCount();}
+    String key(Encounter e){return e.world.dimension().identifier()+"|"+e.pos.asLong()+"|"+e.id;}
+    void stash(Encounter e){
+        if(!cfg.persist)return;
+        if(!e.exists()&&e.world.isLoaded(e.pos)||e.mind.anger==0)memory.remove(key(e));
+        else memory.put(key(e),e.mind.anger);
+        while(memory.size()>10000)memory.remove(memory.keySet().iterator().next());
+    }
+    void save(){
+        if(!cfg.persist)return;
+        active.values().forEach(this::stash);
+        var snapshot=new LinkedHashMap<>(memory);
+        io.submit(()->{
+            try{
+                Files.createDirectories(file.getParent());
+                Path tmp=Files.createTempFile(file.getParent(),"badblocks",".tmp");
+                Files.writeString(tmp,Config.JSON.toJson(snapshot));
+                Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
+            }catch(Exception ex){BadBlocks.LOG.warn("Cannot save anger",ex);}
+        });
+    }
+    void forget(Key k){
+        Encounter e=active.remove(k);
+        if(e==null)return;
+        stash(e);e.close();sessions.values().removeIf(x->x==e);
+        mining.values().removeIf(m->m.e==e);
+    }
+    boolean applies(ServerPlayer p,BlockPos pos){
+        var w=p.level();
+        return !p.isSpectator()&&w.isLoaded(pos)&&!w.getBlockState(pos).isAir()&&
+            cfg.applies(w.dimension().identifier().toString(),Encounter.name(w.getBlockState(pos)));
+    }
+    boolean access(ServerPlayer p,BlockPos pos){
+        var w=p.level();
+        return p.isAlive()&&p.isWithinBlockInteractionRange(pos,1)&&w.mayInteract(p,pos)
+            &&!server.isUnderSpawnProtection(w,pos,p)&&!p.blockActionRestricted(w,pos,p.gameMode());
+    }
+    boolean canMine(ServerPlayer p,BlockPos pos){
+        if(!applies(p,pos))return true;
+        var e=active.get(new Key(p.level(),pos));
+        return e!=null&&e.exists()&&e.allowed(p,now())&&access(p,pos)&&(p.isCreative()||p.hasCorrectToolForDrops(e.state()));
+    }
+    void cancel(ServerPlayer p){
+        var m=mining.remove(p.getUUID());
+        if(m!=null)m.e.world.destroyBlockProgress(p.getId(),m.e.pos,-1);
+    }
+    boolean start(ServerPlayer p,BlockPos pos){
+        cancel(p);
+        if(!applies(p,pos)||!access(p,pos))return false;
+        var k=new Key(p.level(),pos.immutable());
+        var e=active.get(k);
+        if(e!=null&&!e.exists()){forget(k);e=null;}
+        if(e==null){
+            if(active.size()>=cfg.maxActiveBlocks)forget(active.keySet().iterator().next());
+            e=new Encounter(p.level(),pos,cfg);active.put(k,e);
+            e.mind.change(memory.getOrDefault(key(e),0));
+        }
+        UUID id=p.getUUID();
+        var previous=sessions.put(id,e);
+        if(previous!=null&&previous!=e)previous.permits.remove(id);
+        e.last=now();e.target=id;
+        if(canMine(p,pos)){
+            if(e.state().getDestroySpeed(e.world,pos)>=0||p.isCreative())return false;
+            mining.put(id,new Mining(e,now()));
+        }else if(e.allowed(p,now())){
+            p.sendOverlayMessage(Component.literal("Нужен инструмент подходящего уровня"));
+        }else if(e.mind.hostile())e.strike(p,now());
+        else if(now()>=e.hitAt){
+            e.hitAt=now()+8;
+            boolean first=!e.turns.containsKey(id);
+            e.turns.putIfAbsent(id,0);
+            e.revision++;
+            e.mind.change(first?4:13);
+            e.speak(first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":e.mind.anger>=41?"Получай!":"Зачем опять бьёшь?!",now());
+            if(first){
+                p.sendSystemMessage(Component.literal("Ответь через /bb <текст> или /badblocks say <текст>"));
+                ask(e,p,"Первый удар",null);
+            }
+        }
+        p.connection.send(new ClientboundBlockUpdatePacket(pos,e.state()));
+        return true;
+    }
+    void say(ServerPlayer p,String input){
+        var e=sessions.get(p.getUUID());
+        String s=input.replaceAll("[\\p{Cntrl}§]"," ").strip();
+        if(e==null||!e.exists()||!e.near(p,cfg.maxDistance)||now()-e.last>cfg.conversationSeconds*20L){
+            p.sendSystemMessage(Component.literal("Ударь блок рядом, чтобы начать разговор."));return;
+        }
+        if(s.isEmpty()||s.length()>200){p.sendSystemMessage(Component.literal("Допустимо 1–200 символов."));return;}
+        e.target=p.getUUID();e.last=now();
+        e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
+        e.remember("Игрок: "+s);
+        ask(e,p,s,Rules.reply(e.voice,s,e.turns.merge(p.getUUID(),1,Integer::sum)));
+    }
+    void ask(Encounter e,ServerPlayer p,String input,Rules.Answer local){
+        long rev=++e.revision;
+        if(!cfg.ai.enabled){respond(e,p,local);return;}
+        var context=new HashMap<String,Object>();
+        context.put("input",input);context.put("voice",e.voice.trait());context.put("block",e.id);
+        context.put("anger",e.mind.anger);context.put("history",List.copyOf(e.history));
+        var w=e.world;var pos=e.pos;var hand=p.getMainHandItem();
+        context.put("tool",BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
+        context.put("durability",hand.getMaxDamage()-hand.getDamageValue());
+        context.put("enchantments",hand.getEnchantments().toString());
+        context.put("time",w.getDefaultClockTime()%24000);context.put("rain",w.isRaining());
+        context.put("light",w.getBrightness(LightLayer.BLOCK,pos));
+        context.put("world",w.dimension().identifier().toString());
+        context.put("biome",w.getBiome(pos).unwrapKey().map(x->x.identifier().toString()).orElse("?"));
+        context.put("neighbors",Arrays.stream(Direction.values()).map(pos::relative).filter(w::isLoaded)
+            .map(n->Encounter.name(w.getBlockState(n))).toList());
+        context.put("nearby",w.getEntitiesOfClass(LivingEntity.class,new AABB(pos).inflate(5),x->x!=p)
+            .stream().limit(8).map(x->BuiltInRegistries.ENTITY_TYPE.getKey(x.getType()).toString()).toList());
+        brain.ask(cfg.ai,p.getUUID(),context,local).thenAccept(reply->server.execute(()->{
+            if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance)&&e.exists())respond(e,p,reply);
+        }));
+    }
+    void respond(Encounter e,ServerPlayer p,Rules.Answer a){
+        if(a==null)return;
+        if(a.allow_break()&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
+        else{e.mind.change(a.anger_delta());e.speak(a.message(),now());}
+    }
+    void tick(){
+        for(var entry:List.copyOf(mining.entrySet())){
+            var p=server.getPlayerList().getPlayer(entry.getKey());
+            var m=entry.getValue();var e=m.e;
+            if(p==null){mining.remove(entry.getKey());continue;}
+            if(p.level()!=e.world||!e.exists()||!canMine(p,e.pos)){cancel(p);continue;}
+            int elapsed=(int)(now()-m.start);
+            if(elapsed>=100){cancel(p);p.gameMode.destroyBlock(e.pos);}
+            else if(elapsed%10==0)e.world.destroyBlockProgress(p.getId(),e.pos,elapsed/10);
+        }
+        for(var k:List.copyOf(active.keySet())){
+            var e=active.get(k);
+            if(!e.exists()||now()-e.last>6000){forget(k);continue;}
+            e.tick(now());
+        }
+        if(now()%10==0)for(var player:server.getPlayerList().getPlayers()){
+            var e=sessions.get(player.getUUID());
+            if(e!=null&&e.near(player,12)&&now()-e.last<cfg.conversationSeconds*20L)status(player);
+        }
+        if(now()%1200==0)save();
+    }
+    void status(ServerPlayer p){
+        var e=sessions.get(p.getUUID());
+        if(e==null){p.sendOverlayMessage(Component.literal("Нет активного разговора"));return;}
+        int n=e.mind.anger/10;
+        p.sendOverlayMessage(Component.literal(e.allowed(p,now())?"§a✓ Можно добывать":
+            "§6Злость §c"+"■".repeat(n)+"§8"+"■".repeat(10-n)+" §f"+e.mind.anger+"%"+(e.mind.hostile()?" §c♥ "+e.mind.hp:"")));
+    }
+    void close(){
+        save();brain.close();io.close();active.values().forEach(Encounter::close);sessions.clear();
+    }
+}
