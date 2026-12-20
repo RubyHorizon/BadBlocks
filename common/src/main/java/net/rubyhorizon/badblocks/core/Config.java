@@ -18,6 +18,22 @@ public final class Config {
     public static final class Ai {
         public String apiUrl="",model="",token="",tokenEnv="BADBLOCKS_API_TOKEN";
         public boolean enabled=false,allowHttp=false;
+        public boolean claudeCode=true;
+        transient boolean messages;
+        void connectLocal(){
+            if(!claudeCode||!apiUrl.isBlank())return;
+            Path home=Path.of(System.getProperty("user.home"));
+            if(!Files.isRegularFile(home.resolve(".claude/badblocks-opt-in")))return;
+            try{
+                var env=com.google.gson.JsonParser.parseString(Files.readString(home.resolve(".claude/settings.json")))
+                    .getAsJsonObject().getAsJsonObject("env");
+                String base=env.get("ANTHROPIC_BASE_URL").getAsString();
+                String selected=env.get("ANTHROPIC_MODEL").getAsString();
+                String secret=env.get("ANTHROPIC_AUTH_TOKEN").getAsString();
+                if(!base.startsWith("https://")||selected.isBlank()||secret.isBlank())return;
+                apiUrl=base;model=selected;token=secret;messages=true;enabled=true;
+            }catch(Exception ignored){enabled=false;}
+        }
         public int timeoutSeconds=10,intervalSeconds=3,dailyLimit=1000,concurrency=4;
     }
     public static Config load(Path path) throws Exception {
@@ -33,6 +49,7 @@ public final class Config {
            c.angerDecaySeconds<1||c.angerDecayAmount<0||c.chatRadius<1||c.maxDistance<1||
            c.attackCooldownTicks<1||c.spitCooldownTicks<1||c.permissionSeconds<1||c.conversationSeconds<1)
             throw new IllegalArgumentException("Invalid limits");
+        c.ai.connectLocal();
         return c;
     }
     public boolean applies(String world,String id){
