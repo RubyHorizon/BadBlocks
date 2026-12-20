@@ -34,6 +34,29 @@ public final class Rules {
         chest barrel furnace crafting_table|хозяйственный|Куда меня переставишь?|дом
         netherrack magma_block glowstone|задира|Слабо меня разозлить?|слабо
         snow snow_block slime_block honey_block|шутник|Давай сначала сыграем в догонялки!|игр
+        cactus|колючий охранник|Пароль от пустыни знаешь?|песок
+        pumpkin carved_pumpkin jack_o_lantern|режиссёр ужастиков|Сыграешь пугало в моём кино?|сыгра
+        melon|арбузный сомелье|По мне стучат только для проверки спелости!|спел
+        hay_block|фермер|Это лошади на зиму! А ты кому везёшь?|лошад
+        chiseled_bookshelf lectern|библиотекарь|Верни сначала книжку с прошлого лета.|верну
+        tnt|взрывной комик|У меня короткий фитиль. Есть шутка покороче?|шут
+        jukebox note_block|диджей|Попади киркой в такт, потом поговорим.|ритм
+        beacon|диспетчер|Докладывай координаты будущей базы!|баз
+        enchanting_table|маг|Скажи заклинание вежливости.|пожалуйста
+        amethyst_block budding_amethyst amethyst_cluster|оперная певица|Слышишь, как звенит моя высокая нота?|слышу
+        moss_block moss_carpet|соня|Пять минут ещё. Укроешь меня?|укро
+        spruce_leaves oak_leaves cherry_leaves birch_leaves|сплетница|Ты уже слышал новости от дуба?|дуб
+        sponge wet_sponge|уставший спасатель|Опять океан сушить? Дай отпуск!|отпуск
+        bell|городской глашатай|Объявляю начало переговоров! Чего просишь?|прошу
+        sculk sculk_sensor sculk_catalyst|параноик|Ни звука. Ты тоже слышал шаги?|тихо
+        soul_sand soul_soil|хор призраков|Нас тут много. Уговори всех сразу.|всех
+        prismarine dark_prismarine sea_lantern|капитан|На каком судне поплывём, матрос?|кораб
+        blue_ice|гонщик|Дорогу для лодок строишь?|лод
+        anvil chipped_anvil damaged_anvil|усталый кузнец|Со мной таскаться тяжело. Осилишь?|сил
+        dispenser dropper hopper|кладовщик|Покажи накладную на перемещение.|склад
+        piston sticky_piston observer|инженер|Кто будет работать за меня?|замен
+        red_mushroom_block brown_mushroom_block mushroom_stem|грибной шаман|Дождя давно не было. Наколдуешь?|дожд
+        bamboo bamboo_block sugar_cane|акробат|Я ещё выше вырасту! Дай шанс.|шанс
         end_stone purpur_block|загадочный|Конец или начало?|начал
         """;
     public static Answer reply(Voice v,String input,int turns){

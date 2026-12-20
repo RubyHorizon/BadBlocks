@@ -109,7 +109,7 @@ public final class Game {
             e.turns.putIfAbsent(id,0);
             e.revision++;
             e.mind.change(first?4:13);
-            e.speak(first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":e.mind.anger>=41?"Получай!":"Зачем опять бьёшь?!",now());
+            e.speak(first?e.voice.hello():cfg.nsfw&&e.mind.anger>=41?"Да какого хрена ты долбишь, блядь?!":e.mind.hostile()?"Всё! Я за тобой!":e.mind.anger>=41?"Получай!":"Зачем опять бьёшь?!",now());
             if(first){
                 p.sendSystemMessage(Component.literal("Ответь через /bb <текст> или /badblocks say <текст>"));
                 ask(e,p,"Первый удар",null);
@@ -136,7 +136,7 @@ public final class Game {
         long rev=++e.revision;
         if(!cfg.ai.enabled){respond(e,p,local);return;}
         var context=new HashMap<String,Object>();
-        context.put("input",input);context.put("voice",e.voice.trait());context.put("block",e.id);
+        context.put("nsfw",cfg.nsfw);context.put("input",input);context.put("voice",e.voice.trait());context.put("block",e.id);
         context.put("anger",e.mind.anger);context.put("history",List.copyOf(e.history));
         var w=e.world;var pos=e.pos;var hand=p.getMainHandItem();
         context.put("tool",BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());

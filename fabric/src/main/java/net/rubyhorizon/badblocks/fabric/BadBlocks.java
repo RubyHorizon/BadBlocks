@@ -46,6 +46,19 @@ public final class BadBlocks implements ModInitializer {
             LOG.info("BadBlocks command tree and mixin OK");
         }
     }
+    static int mode(CommandSourceStack src,boolean value){
+        if(game==null)return 0;
+        try{
+            var json=com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(PATH)).getAsJsonObject();
+            json.addProperty("nsfw",value);
+            var temp=java.nio.file.Files.createTempFile(PATH.getParent(),"badblocks",".tmp");
+            java.nio.file.Files.writeString(temp,Config.JSON.toJson(json));
+            java.nio.file.Files.move(temp,PATH,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            game.cfg.nsfw=value;
+            src.sendSuccess(()->Component.literal("BadBlocks · NSFW "+(value?"включён":"выключен")),false);
+            return 1;
+        }catch(Exception e){src.sendFailure(Component.literal("Не удалось сохранить режим"));return 0;}
+    }
     static void commands(CommandDispatcher<CommandSourceStack> d){
         var text=argument("text",StringArgument.greedyString()).executes(c->{
             if(game!=null)game.say(c.getSource().getPlayerOrException(),StringArgument.getString(c,"text"));
@@ -55,6 +68,9 @@ public final class BadBlocks implements ModInitializer {
         d.register(literal("badblocks").then(literal("say").then(text))
             .then(literal("status").executes(c->{if(game!=null)game.status(c.getSource().getPlayerOrException());return 1;}))
             .then(literal("help").executes(c->{c.getSource().sendSuccess(()->Component.literal("/bb <текст> • /badblocks status"),false);return 1;}))
+            .then(literal("nsfw").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                .then(literal("on").executes(c->mode(c.getSource(),true)))
+                .then(literal("off").executes(c->mode(c.getSource(),false))))
             .then(literal("reload").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(c->{
                 try{
                     Config settings=Config.load(PATH);
