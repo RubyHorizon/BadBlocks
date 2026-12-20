@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 import net.minecraft.sounds.*;
 import java.util.*;
+import net.minecraft.tags.BlockTags;
 
 final class Encounter {
     final ServerLevel world;
@@ -78,7 +79,7 @@ final class Encounter {
         hitAt=now+8;last=now;target=p.getUUID();revision++;
         var state=state();
         boolean suitable=p.isCreative()||p.hasCorrectToolForDrops(state)&&
-            (p.getMainHandItem().getDestroySpeed(state)>1||state.getTags().noneMatch(t->t.identifier().getPath().startsWith("mineable/")));
+            (p.getMainHandItem().getDestroySpeed(state)>1||!(state.is(BlockTags.MINEABLE_WITH_PICKAXE)||state.is(BlockTags.MINEABLE_WITH_AXE)||state.is(BlockTags.MINEABLE_WITH_SHOVEL)||state.is(BlockTags.MINEABLE_WITH_HOE)));
         if(!suitable){speak("Щекотно! Подбери инструмент для этого блока.",now);return;}
         if(mind.hit(true,(int)p.getMainHandItem().getDestroySpeed(state)))yieldTo(p,now,"Ладно, победил! Я складываю лапки.");
         else speak("Ой! Ещё держусь. ♥ "+mind.hp,now);
@@ -132,3 +133,4 @@ final class Encounter {
     }
     void close(){revision++;stopFight();if(bubble!=null)bubble.discard();}
 }
+
