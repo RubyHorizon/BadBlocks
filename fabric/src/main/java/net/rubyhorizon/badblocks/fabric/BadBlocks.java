@@ -1,0 +1,59 @@
+package net.rubyhorizon.badblocks.fabric;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.commands.*;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.Permissions;
+import net.rubyhorizon.badblocks.core.Config;
+import com.mojang.brigadier.CommandDispatcher;
+import static net.minecraft.commands.Commands.*;
+
+public final class BadBlocks implements ModInitializer {
+    static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("BadBlocks");
+    static Game game;
+    static final java.nio.file.Path PATH=FabricLoader.getInstance().getConfigDir().resolve("badblocks.json");
+    public void onInitialize(){
+        ServerLifecycleEvents.SERVER_STARTED.register(s->{
+            try{game=new Game(s,Config.load(PATH));LOG.info("BadBlocks ready");}
+            catch(Exception e){LOG.error("Cannot initialize BadBlocks: {}",e.getClass().getSimpleName());}
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(s->{if(game!=null)game.close();game=null;});
+        ServerTickEvents.END_SERVER_TICK.register(s->{if(game!=null)game.tick();});
+        ServerPlayConnectionEvents.DISCONNECT.register((h,s)->{
+            if(game==null)return;
+            game.cancel(h.player);game.sessions.remove(h.player.getUUID());
+            for(var e:game.active.values())e.permits.remove(h.player.getUUID());
+        });
+        CommandRegistrationCallback.EVENT.register((d,r,env)->commands(d));
+        if(Boolean.getBoolean("badblocks.audit")){
+            var d=new CommandDispatcher<CommandSourceStack>();commands(d);
+            if(d.getRoot().getChild("badblocks").getChild("say").getChild("text")==null)throw new AssertionError();
+            try{Class.forName("net.minecraft.server.level.ServerPlayerGameMode",false,getClass().getClassLoader());}
+            catch(Exception ex){throw new IllegalStateException(ex);}
+            LOG.info("BadBlocks command tree and mixin OK");
+        }
+    }
+    static void commands(CommandDispatcher<CommandSourceStack> d){
+        var text=argument("text",StringArgument.greedyString()).executes(c->{
+            if(game!=null)game.say(c.getSource().getPlayerOrException(),StringArgument.getString(c,"text"));
+            return 1;
+        });
+        d.register(literal("bb").then(text));
+        d.register(literal("badblocks").then(literal("say").then(text))
+            .then(literal("status").executes(c->{if(game!=null)game.status(c.getSource().getPlayerOrException());return 1;}))
+            .then(literal("help").executes(c->{c.getSource().sendSuccess(()->Component.literal("/bb <текст> • /badblocks status"),false);return 1;}))
+            .then(literal("reload").requires(s->s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER)).executes(c->{
+                try{
+                    Config settings=Config.load(PATH);
+                    var next=new Game(c.getSource().getServer(),settings);
+                    if(game!=null){game.close();next.memory.putAll(game.memory);}
+                    game=next;c.getSource().sendSuccess(()->Component.literal("BadBlocks обновлён"),true);return 1;
+                }catch(Exception e){c.getSource().sendFailure(Component.literal("Проверь config/badblocks.json"));return 0;}
+            })));
+    }
+}
