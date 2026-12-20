@@ -1,0 +1,134 @@
+package net.rubyhorizon.badblocks.fabric;
+
+import net.rubyhorizon.badblocks.core.*;
+import net.minecraft.core.*;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.*;
+import net.minecraft.sounds.*;
+import java.util.*;
+
+final class Encounter {
+    final ServerLevel world;
+    final BlockPos pos;
+    final String id;
+    final Config cfg;
+    final Rules.Voice voice;
+    final Rules.Mind mind=new Rules.Mind();
+    final List<String> history=new ArrayList<>();
+    final Map<UUID,Long> permits=new HashMap<>();
+    final Map<UUID,Integer> turns=new HashMap<>();
+    UUID target;
+    Walker walker;
+    Display.TextDisplay bubble;
+    long last,expire,hitAt,attackAt,revision;
+    Vec3 spit,aim;
+    int flight;
+    Encounter(ServerLevel w,BlockPos p,Config config){
+        world=w;pos=p.immutable();cfg=config;id=name(state());
+        voice=cfg.voices.getOrDefault(id,Rules.DEFAULT);
+    }
+    static String name(BlockState s){return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();}
+    BlockState state(){return world.getBlockState(pos);}
+    boolean exists(){return world.isLoaded(pos)&&name(state()).equals(id);}
+    boolean near(ServerPlayer p,int radius){
+        return p!=null&&p.isAlive()&&!p.isSpectator()&&p.level()==world&&
+            p.position().distanceToSqr(pos.getCenter())<=radius*(double)radius;
+    }
+    boolean allowed(ServerPlayer p,long now){return permits.getOrDefault(p.getUUID(),-1L)>now;}
+    void remember(String line){
+        history.add(line);
+        while(history.size()>cfg.maxHistory)history.removeFirst();
+    }
+    void chat(Component line){
+        for(ServerPlayer p:world.players())if(near(p,cfg.chatRadius)||p.getUUID().equals(target))p.sendSystemMessage(line);
+    }
+    void speak(String line,long now){
+        remember("Блок: "+line);
+        var color=mind.anger>=81?ChatFormatting.RED:mind.anger>=41?ChatFormatting.GOLD:ChatFormatting.AQUA;
+        chat(Component.literal("◆ ").append(state().getBlock().getName()).withStyle(color)
+            .append(Component.literal("  "+line).withStyle(ChatFormatting.WHITE)));
+        if(!cfg.visuals)return;
+        if(bubble==null||bubble.isRemoved()){
+            bubble=new Display.TextDisplay(EntityTypes.TEXT_DISPLAY,world){
+                public boolean shouldBeSaved(){return false;}
+            };
+            bubble.setBillboardConstraints(Display.BillboardConstraints.CENTER);
+            bubble.setLineWidth(180);bubble.setBackgroundColor(0xB8201B30);
+            bubble.setFlags(Display.TextDisplay.FLAG_SHADOW);bubble.setViewRange(cfg.chatRadius/64f);
+            bubble.setPos(pos.getCenter().add(0,.72,0));world.addFreshEntity(bubble);
+        }
+        bubble.setText(Component.literal(line).withStyle(color));
+        expire=now+90+line.length();
+        world.playSound(null,pos,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.38f,1.5f-mind.anger*.009f);
+    }
+    void yieldTo(ServerPlayer p,long now,String line){
+        revision++;mind.calm();stopFight();permits.put(p.getUUID(),now+cfg.permissionSeconds*20L);
+        speak(line,now);
+        p.sendSystemMessage(Component.literal("✓ Можно добывать. Ударь исходный блок ещё раз.").withStyle(ChatFormatting.GREEN));
+    }
+    void strike(ServerPlayer p,long now){
+        if(now<hitAt||!exists()||!near(p,14)||!mind.hostile()||!world.mayInteract(p,pos))return;
+        hitAt=now+8;last=now;target=p.getUUID();revision++;
+        var state=state();
+        boolean suitable=p.isCreative()||p.hasCorrectToolForDrops(state)&&
+            (p.getMainHandItem().getDestroySpeed(state)>1||state.getTags().noneMatch(t->t.location().getPath().startsWith("mineable/")));
+        if(!suitable){speak("Щекотно! Подбери инструмент для этого блока.",now);return;}
+        if(mind.hit(true,(int)p.getMainHandItem().getDestroySpeed(state)))yieldTo(p,now,"Ладно, победил! Я складываю лапки.");
+        else speak("Ой! Ещё держусь. ♥ "+mind.hp,now);
+    }
+    boolean clear(Vec3 start,Vec3 end,ServerPlayer p){
+        return world.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
+    }
+    void tick(long now){
+        if(bubble!=null&&now>=expire){bubble.discard();bubble=null;}
+        permits.entrySet().removeIf(e->e.getValue()<=now||!near(world.getServer().getPlayerList().getPlayer(e.getKey()),cfg.maxDistance));
+        var p=target==null?null:world.getServer().getPlayerList().getPlayer(target);
+        if(!near(p,12)||now-last>20L*cfg.conversationSeconds){
+            stopFight();
+            if(now%(20L*cfg.angerDecaySeconds)==0)mind.change(-cfg.angerDecayAmount);
+            return;
+        }
+        if(!mind.hostile()&&walker!=null)stopFight();
+        if(mind.hostile()&&cfg.visuals){
+            if(walker==null)walker=new Walker(world,pos,p,attacker->strike(attacker,world.getServer().getTickCount()));
+            else if(now%2==0)walker.move(p);
+            if(bubble!=null)bubble.setPos(walker.feet.add(0,1.65,0));
+        }
+        Vec3 from=walker==null?pos.getCenter().add(0,.58,0):walker.feet.add(0,.8,0);
+        Vec3 to=p.position().add(0,.95,0);
+        if(mind.anger>=21&&cfg.visuals&&now%12==0)
+            world.sendParticles(ParticleTypes.ANGRY_VILLAGER,from.x,from.y+.35,from.z,2,.19,.1,.19,0);
+        if(spit!=null){
+            Vec3 next=spit.lerp(aim,1.0/flight);
+            if(!clear(spit,next,p)){spit=null;return;}
+            spit=next;
+            if(cfg.visuals)world.sendParticles(ParticleTypes.SPIT,next.x,next.y,next.z,3,.04,.04,.04,0);
+            if(--flight==0){
+                if(!p.isCreative()&&to.distanceToSqr(aim)<1)p.hurtServer(world,world.damageSources().generic(),cfg.spitDamage);
+                spit=null;
+            }
+        }
+        if(now<attackAt||mind.anger<41||!clear(from,to,p))return;
+        if(mind.hostile()&&from.distanceToSqr(to)<4){
+            if(walker!=null)walker.punch=4;
+            if(!p.isCreative())p.hurtServer(world,world.damageSources().generic(),cfg.attackDamage);
+            attackAt=now+cfg.attackCooldownTicks;
+        }else{
+            spit=from;aim=to;flight=9;attackAt=now+Math.max(10,cfg.spitCooldownTicks);
+        }
+        world.playSound(null,pos,SoundEvents.SLIME_ATTACK,SoundSource.BLOCKS,.5f,1.4f);
+    }
+    void stopFight(){
+        if(walker!=null){walker.close();walker=null;}
+        if(bubble!=null)bubble.setPos(pos.getCenter().add(0,.72,0));
+        spit=null;
+    }
+    void close(){revision++;stopFight();if(bubble!=null)bubble.discard();}
+}
