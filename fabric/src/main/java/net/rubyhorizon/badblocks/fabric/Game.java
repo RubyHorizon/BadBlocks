@@ -21,6 +21,7 @@ public final class Game {
     final Map<Key,Encounter> active=new LinkedHashMap<>();
     final Map<UUID,Encounter> sessions=new HashMap<>();
     final Map<UUID,Mining> mining=new HashMap<>();
+    final Map<UUID,Long> nextReply=new HashMap<>();
     final Brain brain=new Brain();
     final MinecraftServer server;
     final Config cfg;
@@ -83,7 +84,7 @@ public final class Game {
     }
     public boolean start(ServerPlayer p,BlockPos pos){
         cancel(p);
-        if(!applies(p,pos)||!access(p,pos))return false;
+        if(!access(p,pos)||!applies(p,pos))return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
@@ -124,6 +125,8 @@ public final class Game {
             p.sendSystemMessage(Component.literal("Ударь блок рядом, чтобы начать разговор."));return;
         }
         if(s.isEmpty()||s.length()>200){p.sendSystemMessage(Component.literal("Допустимо 1–200 символов."));return;}
+        if(nextReply.getOrDefault(p.getUUID(),0L)>now())return;
+        nextReply.put(p.getUUID(),now()+10);
         e.target=p.getUUID();e.last=now();
         e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
         e.remember("Игрок: "+s);
@@ -153,6 +156,7 @@ public final class Game {
     }
     void respond(Encounter e,ServerPlayer p,Rules.Answer a){
         if(a==null)return;
+        if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break())return;
         if(a.allow_break()&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
         else{e.mind.change(a.anger_delta());e.speak(a.message(),now());}
     }
@@ -175,7 +179,7 @@ public final class Game {
             var e=sessions.get(player.getUUID());
             if(e!=null&&e.near(player,12)&&now()-e.last<cfg.conversationSeconds*20L)status(player);
         }
-        if(now()%1200==0)save();
+        if(now()%1200==0){nextReply.values().removeIf(t->t<=now());save();}
     }
     void status(ServerPlayer p){
         var e=sessions.get(p.getUUID());
@@ -188,3 +192,4 @@ public final class Game {
         save();brain.close();io.close();active.values().forEach(Encounter::close);sessions.clear();
     }
 }
+
