@@ -12,7 +12,7 @@ public final class Language {
         return WORD.matcher(line).replaceAll(m->{
             String word=m.group().toLowerCase(Locale.ROOT).replace('ё','е');
             boolean hide=all&&SWEAR.matcher(word).matches();
-            for(String b:bans)if(b!=null&&!b.isBlank()&&word.contains(b.toLowerCase(Locale.ROOT).replace('ё','е').replace('ё','е')))hide=true;
+            for(String b:bans)if(b!=null&&!b.isBlank()&&word.contains(b.toLowerCase(Locale.ROOT).replace('ё','е')))hide=true;
             return hide?"░"+"▓".repeat(Math.min(12,Math.max(1,word.length()-2)))+"░":Matcher.quoteReplacement(m.group());
         });
     }

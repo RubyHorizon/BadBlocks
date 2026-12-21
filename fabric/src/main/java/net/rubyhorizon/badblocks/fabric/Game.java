@@ -178,7 +178,7 @@ public final class Game {
             e.turns.putIfAbsent(id,0);
             e.mind.change(first?4:13);
             if((first||now()>=e.thinkAt||e.mind.hostile())&&e.pending==null&&e.awaiting!=e.revision){
-                String line=DialogueLanguage.line(e.language,0,e.voice.hello());
+                String line=DialogueLanguage.line(e.language,0,(cfg.nsfw||!e.personality.coarse()?e.personality.opening()+" ":"")+e.voice.hello());
                 ask(e,p,first?"Первый удар":"Меня снова ударили",new Rules.Answer(line,0,"talk",false));
             }
         }
@@ -234,7 +234,7 @@ public final class Game {
         context.put("language",e.language);
         context.put("chaos",e.chaos);context.put("maneuver",e.mind.hostile()?e.tactic:"idle");
         context.put("hp",e.mind.hp);context.put("distance",p.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.pos)) > 9?"далеко":"рядом");
-        context.put("nsfw",cfg.nsfw);context.put("input",input);context.put("voice",e.voice.trait());context.put("wish",e.voice.hello());context.put("block",e.id);
+        context.put("nsfw",cfg.nsfw&&e.personality.coarse());context.put("manner",e.personality.manner());context.put("input",input);context.put("voice",e.voice.trait());context.put("wish",e.voice.hello());context.put("block",e.id);
         context.put("anger",e.mind.anger);context.put("history",List.copyOf(e.history));
         var w=e.world;var pos=e.pos;var hand=p.getMainHandItem();
         context.put("tool",BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());

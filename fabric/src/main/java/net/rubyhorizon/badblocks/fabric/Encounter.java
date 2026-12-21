@@ -26,6 +26,8 @@ final class Encounter {
     final int variant=java.util.concurrent.ThreadLocalRandom.current().nextInt(10);
     final Config cfg;
     final Rules.Voice voice;
+    final Disposition personality;
+    final boolean bedrock;
     final Rules.Mind mind=new Rules.Mind();
     final List<String> history=new ArrayList<>();
     final Map<UUID,Long> permits=new HashMap<>();
@@ -67,7 +69,10 @@ final class Encounter {
     final String chaos=List.of("суд над инструментом","панический торг","рэп-баттл","культ соседнего блока","театр абсурда","дуэль чести","шантаж погодой","пророчество о дропе").get(java.util.concurrent.ThreadLocalRandom.current().nextInt(8));
     Encounter(ServerLevel w,BlockPos p,Config config){
         world=w;pos=p.immutable();cfg=config;original=w.getBlockState(pos);id=name(original);
-        voice=cfg.voices.getOrDefault(id,Rules.DEFAULT);
+        bedrock=id.equals("minecraft:bedrock");
+        personality=Disposition.at(id,pos.asLong(),world.dimension().identifier().toString());
+        voice=bedrock?new Rules.Voice("философ","Что ты хочешь оставить после себя?","смысл"):
+            cfg.voices.getOrDefault(id,Rules.DEFAULT);
     }
     static String name(BlockState s){return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();}
     BlockState state(){return original;}
@@ -85,7 +90,7 @@ final class Encounter {
         for(ServerPlayer p:world.players())if(p.position().distanceToSqr(Vec3.atCenterOf(pos))<=30.0*30.0||p.getUUID().equals(target))p.sendSystemMessage(line);
     }
     void speak(String line,long now){
-        if(!cfg.nsfw)line=Language.mask(line,true,List.of());
+        if(!cfg.nsfw||!personality.coarse())line=Language.mask(line,true,List.of());
         remember("Блок: "+line);
         var color=mind.anger>=81?ChatFormatting.RED:mind.anger>=41?ChatFormatting.GOLD:ChatFormatting.AQUA;
         chat((cfg.narrator?Component.literal("◆ ").withStyle(s->s.withInsertion("badblocks:narrate:"+token)):Component.literal("◆ ")).append(state().getBlock().getName()).withStyle(color)

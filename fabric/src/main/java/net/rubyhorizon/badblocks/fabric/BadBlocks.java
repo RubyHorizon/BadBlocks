@@ -83,7 +83,7 @@ public final class BadBlocks implements ModInitializer {
             .then(literal("personality").executes(c->{
                 var p=c.getSource().getPlayerOrException();
                 var e=game==null?null:game.sessions.get(p.getUUID());
-                p.sendSystemMessage(e==null?Component.translatable("bb.none"):Component.literal("◆ "+(p.clientInformation().language().startsWith("ru")?e.voice.trait():e.id)+" · ⚡ "+e.mind.anger+"%"));
+                p.sendSystemMessage(e==null?Component.translatable("bb.none"):Component.literal("◆ "+(p.clientInformation().language().startsWith("ru")?e.voice.trait()+" · "+e.personality.manner():e.id)+" · ⚡ "+e.mind.anger+"%"));
                 return 1;
             }))
             .then(literal("status").executes(c->{if(game!=null)game.status(c.getSource().getPlayerOrException());return 1;}))
