@@ -115,8 +115,8 @@ final class Encounter {
                 thinkAt=now+160;
             }
             if(walker==null)walker=new Walker(world,pos,p,attacker->strike(attacker,world.getServer().getTickCount()));
-            else if(now%2==0)walker.move(p);
-            if(bubble!=null)bubble.setPos(walker.feet.add(0,1.78,0));
+            else if(now%2==0)walker.move(p,tactic);
+            if(bubble!=null)bubble.setPos(walker.feet.add(0,2.18,0));
         }
         Vec3 from=walker==null?Vec3.atCenterOf(pos).add(0,.58,0):walker.feet.add(0,.8,0);
         Vec3 to=p.position().add(0,.95,0);

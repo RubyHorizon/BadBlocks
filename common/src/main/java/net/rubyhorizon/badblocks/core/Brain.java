@@ -75,7 +75,7 @@ public final class Brain implements AutoCloseable {
                 ||!o.getAsJsonPrimitive("allow_break").isBoolean())throw new IllegalArgumentException();
         String line=o.get("message").getAsString().replaceAll("[\\p{Cntrl}§]"," ").strip();
         String intent=o.get("intent").getAsString();
-        if(line.isBlank()||!Set.of("talk","warn","spit","awaken","calm","surrender").contains(intent))throw new IllegalArgumentException();
+        if(line.isBlank()||!Set.of("talk","warn","spit","awaken","rush","orbit","dance","flee","feint","calm","surrender").contains(intent))throw new IllegalArgumentException();
         return new Rules.Answer(line.substring(0,Math.min(160,line.length())),Math.clamp(o.get("anger_delta").getAsBigDecimal().intValueExact(),-15,15),
             intent,Set.of("calm","surrender").contains(intent)&&o.get("allow_break").getAsBoolean());
     }

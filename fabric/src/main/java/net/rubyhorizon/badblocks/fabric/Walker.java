@@ -42,7 +42,8 @@ final class Walker {
             add(color("white")); add(color("black")); // eye and pupil
         }
         add(color("black"));
-        move(target);
+        for(String tint:List.of("pink","white","white","black","black","yellow","red"))add(color(tint));
+        move(target,"rush");
     }
     static BlockState color(String c){
         return BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:"+c+"_concrete")).defaultBlockState();
@@ -68,18 +69,37 @@ final class Walker {
         part.setTransformationInterpolationDelay(0);
         if(tick==1)level.addFreshEntity(part);
     }
-    void move(ServerPlayer target){
+    Vec3 grounded(Vec3 at){
+        for(int i=0;i<5&&free(at.add(0,-.2,0));i++)at=at.add(0,-.2,0);
+        return free(at.add(0,-.21,0))?null:at;
+    }
+    void move(ServerPlayer target,String tactic){
         tick++;
         Vec3 delta=target.position().subtract(feet).multiply(1,0,1);
-        boolean walk=delta.length()>2.35;
+        double distance=delta.length();
         double phase=tick*.88,beat=Math.sin(phase),lift=Math.abs(beat);
-        Vec3 step=walk?delta.normalize().scale(.235):Vec3.ZERO;
-        Vec3 next=feet.add(step);
-        if(!free(next))next=walk&&free(next.add(0,1,0))?next.add(0,1,0):feet;
-        if(free(next.add(0,-.25,0)))next=next.add(0,-.25,0);
-        feet=next;box.setPos(feet);
+        double forward=distance>1.85?.25:distance<1.35?-.18:0,side=0;
+        switch(tactic){
+            case "rush" -> forward*=1.5;
+            case "orbit" -> {side=.23;forward=(distance-2)*.12;}
+            case "feint" -> forward=tick%16<6?-.18:distance>1.35?.39:0;
+            case "dance" -> side=.29*Math.sin(tick*.5);
+            case "flee" -> forward=distance<4?-.24:0;
+        }
+        Vec3 step=delta.normalize().scale(Math.clamp(forward,-.3,.4)).add(delta.normalize().yRot(1.5708f).scale(side));
+        boolean walk=step.lengthSqr()>.001;
+        if(walk)for(float turn:new float[]{0,.8f,-.8f,1.48f,-1.48f}){
+            Vec3 next=feet.add(step.yRot(turn));
+            if(!free(next)){
+                if(!free(feet.add(0,1,0))||!free(next.add(0,1,0)))continue;
+                next=next.add(0,1,0);
+            }
+            Vec3 ground=grounded(next);
+            if(ground!=null){feet=ground;break;}
+        }
+        box.setPos(feet);
         var face=new Quaternionf().rotateY((float)Math.atan2(delta.x,delta.z));
-        double lean=beat*(walk?.20:.07),hop=.87+lift*(walk?.17:.06);
+        double lean=beat*(tactic.equals("dance")?.34:walk?.19:.09),hop=.87+lift*(tactic.equals("dance")?.38:walk?.17:.06);
         pose(0,face,lean,hop,0,.91,.91,.91,-lean,0);
         for(int j=0;j<2;j++){
             int i=1+j*6,s=j*2-1;
@@ -89,10 +109,18 @@ final class Walker {
             double knee=Math.max(0,swing)*.24;
             pose(i+2,face,s*.24,.32+knee*.5,swing*.10,.14,.43,.14,s*.14,-swing*.65);
             pose(i+3,face,s*.27,.10+knee,.10+swing*.22,.31,.20,.43,s*.12,-knee);
-            pose(i+4,face,lean+s*.185,hop+.09-s*lean*.18,.466,.26,j==0?.32:.25,.06,-lean,0);
-            pose(i+5,face,lean+s*.133,hop+.07-s*lean*.18,.51,.108,.14,.04,-lean,0);
+            pose(i+4,face,lean+s*.185,hop+.09-s*lean*.18,.466,.32,j==0?.44:.23,.06,-lean,0);
+            pose(i+5,face,lean+s*.12+s*.04*beat,hop+.07-s*lean*.18+s*.055*beat,.51,.108,.14,.04,-lean,0);
         }
-        pose(13,face,lean,hop-.21,.47,.29,punch>0?.19:.075,.05,lean,0);
+        pose(13,face,lean,hop-.21,.47,.46,punch>0?.28:.16,.05,lean,0);
+        pose(14,face,lean+.11*beat,hop-.36,.58,.16,.28,.09,.55*beat,-.48);
+        for(int j=0;j<2;j++){
+            int s=2*j-1;
+            pose(15+j,face,lean+s*.085,hop-.18,.52,.116,j==0?.145:.09,.06,.18*s,0);
+            pose(17+j,face,lean+s*.21,hop+.31-s*.05,.51,.34,.067,.06,s*.44-lean,0);
+        }
+        pose(19,face,lean,hop+.55,0,.065,.25,.065,-lean,0);
+        pose(20,new Quaternionf(face).rotateY(tick*1.14f),lean,hop+.7,0,.83,.07,.13,.17*beat,0);
         if(punch>0)punch--;
     }
     void close(){box.discard();parts.forEach(Entity::discard);}
