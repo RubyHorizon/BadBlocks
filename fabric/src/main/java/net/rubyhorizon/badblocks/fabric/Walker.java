@@ -68,7 +68,7 @@ final class Walker {
     void move(ServerPlayer target,String tactic){
         tick++;
         parts.getFirst().setBlockState(mob.hurtTime>0 && (mob.hurtTime%4!=0)
-            ? net.minecraft.world.level.block.Blocks.RED_CONCRETE.defaultBlockState() : mob.encounter.original);
+            ? color("red") : mob.encounter.original);
         feet=mob.position();
         Vec3 delta=target.position().subtract(feet).multiply(1,0,1);
         boolean walk=mob.getDeltaMovement().horizontalDistanceSqr()>.0001;

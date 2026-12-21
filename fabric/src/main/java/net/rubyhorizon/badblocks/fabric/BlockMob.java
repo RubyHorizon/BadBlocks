@@ -41,7 +41,7 @@ final class BlockMob extends Zombie {
         boolean hit=super.hurtServer(level,source,amount);
         if(hit){
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,getX(),getY()+.8,getZ(),12,.35,.4,.35,.12);
-            level.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.STONE_HIT,
+            level.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.PLAYER_HURT,
                 net.minecraft.sounds.SoundSource.HOSTILE,1f,1f);
         }
         return hit;
