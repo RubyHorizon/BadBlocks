@@ -83,7 +83,7 @@ final class Encounter {
     }
     void strike(ServerPlayer p,long now){
         if(now<hitAt||!exists()||!near(p,14)||!mind.hostile()||!world.mayInteract(p,pos))return;
-        hitAt=now+8;last=now;target=p.getUUID();revision++;
+        hitAt=now+8;last=now;target=p.getUUID();
         var state=state();
         boolean suitable=p.isCreative()||p.hasCorrectToolForDrops(state)&&
             (p.getMainHandItem().getDestroySpeed(state)>1||!(state.is(BlockTags.MINEABLE_WITH_PICKAXE)||state.is(BlockTags.MINEABLE_WITH_AXE)||state.is(BlockTags.MINEABLE_WITH_SHOVEL)||state.is(BlockTags.MINEABLE_WITH_HOE)));
@@ -105,6 +105,7 @@ final class Encounter {
         }
         if(!mind.hostile()&&walker!=null)stopFight();
         if(mind.hostile()&&cfg.visuals){
+            if(walker==null&&tacticEnd==0)tacticEnd=now+36;
             if(now>=tacticEnd){
                 tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
                 tacticEnd=now+38;

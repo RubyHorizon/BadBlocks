@@ -78,11 +78,11 @@ final class Walker {
         Vec3 delta=target.position().subtract(feet).multiply(1,0,1);
         double distance=delta.length();
         double phase=tick*.88,beat=Math.sin(phase),lift=Math.abs(beat);
-        double forward=distance>1.85?.25:distance<1.35?-.18:0,side=0;
+        double forward=distance>2.25?.25:distance<1.95?-.18:0,side=0;
         switch(tactic){
             case "rush" -> forward*=1.5;
             case "orbit" -> {side=.23;forward=(distance-2)*.12;}
-            case "feint" -> forward=tick%16<6?-.18:distance>1.35?.39:0;
+            case "feint" -> forward=tick%16<6?-.18:distance>1.95?.39:0;
             case "dance" -> side=.29*Math.sin(tick*.5);
             case "flee" -> forward=distance<4?-.24:0;
         }
