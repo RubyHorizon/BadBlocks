@@ -40,7 +40,7 @@ final class Settings extends Screen {
             key=field(y+72,"Новый токен • пусто — оставить прежний",key==null?"":key.getValue());
             key.addFormatter((s,i)->Component.literal("*".repeat(s.length())).getVisualOrderText());
             fields();
-            addRenderableWidget(Button.builder(Component.literal("Фильтры стрима"),b->Minecraft.getInstance().gui.setScreen(new Streamer.Panel())).bounds(x,y+128,136,20).build());
+            addRenderableWidget(Button.builder(Component.literal("Фильтры стрима"),b->Menu.open(this,3)).bounds(x,y+128,136,20).build());
             addRenderableWidget(Button.builder(Component.literal("Сохранить"),b->save()).bounds(x+140,y+128,140,20).build());
         }catch(Exception ex){note="Ошибка чтения badblocks.json";}
     }
