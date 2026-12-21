@@ -12,17 +12,17 @@ import java.nio.file.*;
 final class Settings extends Screen {
     Config data;
     EditBox url,model,key;
-    String note="Токен хранится локально в config/badblocks.json";
-    Settings(){super(Component.literal("BadBlocks   /   ИИ и речь"));}
+    String note="config/badblocks.json";
+    Settings(){super(Menu.tr("ai"));}
     EditBox field(int y,String hint,String value){
         var box=new EditBox(font,width/2-139,y,278,18,Component.literal(hint));
         box.setMaxLength(2048);box.setHint(Component.literal(hint));box.setValue(value);
         return addRenderableWidget(box);
     }
     Component mode(){
-        return Component.literal("ИИ   "+(!data.ai.enabled?"ВЫКЛ":data.ai.claudeCode?"Claude Code":"OpenAI API"));
+        return Component.literal(!data.ai.enabled?"AI ✕":data.ai.claudeCode?"Claude Code":"OpenAI API");
     }
-    Component swear(){return Component.literal("Мат блоков   "+(data.nsfw?"§aВКЛ":"§7ВЫКЛ"));}
+    Component swear(){return Menu.tr("all").copy().append(data.nsfw?" §a✓":" §7✕");}
     void fields(){url.active=model.active=key.active=data.ai.enabled&&!data.ai.claudeCode;}
     protected void init(){
         try{
@@ -36,13 +36,13 @@ final class Settings extends Screen {
                 fields();b.setMessage(mode());
             }).bounds(x+140,y,140,20).build());
             url=field(y+26,"https://…/v1",url==null?data.ai.apiUrl:url.getValue());
-            model=field(y+49,"Модель",model==null?data.ai.model:model.getValue());
-            key=field(y+72,"Новый токен • пусто — оставить прежний",key==null?"":key.getValue());
+            model=field(y+49,Menu.tr("model").getString(),model==null?data.ai.model:model.getValue());
+            key=field(y+72,"API token •••",key==null?"":key.getValue());
             key.addFormatter((s,i)->Component.literal("*".repeat(s.length())).getVisualOrderText());
             fields();
-            addRenderableWidget(Button.builder(Component.literal("Фильтры стрима"),b->Menu.open(this,3)).bounds(x,y+128,136,20).build());
-            addRenderableWidget(Button.builder(Component.literal("Сохранить"),b->save()).bounds(x+140,y+128,140,20).build());
-        }catch(Exception ex){note="Ошибка чтения badblocks.json";}
+            addRenderableWidget(Button.builder(Menu.tr("stream"),b->Menu.open(this,3)).bounds(x,y+128,136,20).build());
+            addRenderableWidget(Button.builder(Menu.tr("save"),b->save()).bounds(x+140,y+128,140,20).build());
+        }catch(Exception ex){note="⚠ badblocks.json";}
     }
     void save(){
         var server=Minecraft.getInstance().getSingleplayerServer();
@@ -52,10 +52,10 @@ final class Settings extends Screen {
             if(url.active){
                 var uri=java.net.URI.create(url.getValue().strip());
                 if(uri.getHost()==null||uri.getUserInfo()!=null||!("https".equals(uri.getScheme())||a.allowHttp&&"http".equals(uri.getScheme()))||model.getValue().isBlank()){
-                    note="Проверь адрес API и модель";return;
+                    note="⚠ API / Model";return;
                 }
                 if(!a.apiUrl.equals(uri.toString())&&key.getValue().isBlank()&&!a.token.isBlank()){
-                    note="Для смены адреса введи новый токен";return;
+                    note="⚠ URL → API token";return;
                 }
                 a.apiUrl=uri.toString();a.model=model.getValue().strip();
                 if(!key.getValue().isBlank())a.token=key.getValue().strip();
@@ -64,17 +64,17 @@ final class Settings extends Screen {
             try{
                 Files.writeString(tmp,Config.JSON.toJson(data));
                 Config ready=Config.load(tmp);
-                if(a.enabled&&!ready.ai.enabled){note="Claude Code недоступен. Проверь настройки.";return;}
+                if(a.enabled&&!ready.ai.enabled){note="⚠ Claude Code";return;}
                 Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
                 server.execute(()->BadBlocks.updateLocal(ready));
                 onClose();
             }finally{Files.deleteIfExists(tmp);}
-        }catch(Exception e){note="Не удалось сохранить. Проверь настройки.";}
+        }catch(Exception e){note="⚠ config/badblocks.json";}
     }
     public void extractRenderState(GuiGraphicsExtractor g){
         super.extractRenderState(g);
         g.centeredText(font,title,width/2,height/2-93,0xff75eddb);
         g.centeredText(font,note,width/2,height/2+23,0xffeeeeee);
-        if(Streamer.options.allProfanity)g.centeredText(font,"Фильтр стрима скрывает мат",width/2,height/2+36,0xffffbb55);
+        if(Streamer.options.allProfanity)g.centeredText(font,"⚠ Streamer Mode",width/2,height/2+36,0xffffbb55);
     }
 }

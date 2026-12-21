@@ -80,7 +80,7 @@ public final class Rules {
         String s=input.toLowerCase(Locale.ROOT);
         if(s.matches(".*(дурак|сломаю|заткнись|слабо|злись|идиот|stupid).*"))
             return new Answer("Ах так?! Ну держись!",22,"warn",false);
-        if(s.contains(v.hint()) || s.matches(".*(пожалуйста|прошу|прости|извини|please|спасибо).*") || turns>=3)
+        if(s.contains(v.hint()) || s.matches(".*(пожалуйста|прошу|прости|извини|please|спасибо|будь ласка|bitte|por favor|proszę|plait|plaît|请|お願い).*") || turns>=3)
             return new Answer("Договорились. Забирай меня!",-15,"surrender",true);
         return new Answer(turns==1 ? v.hello() : "Попроси по-хорошему, и я подумаю.",4,"talk",false);
     }
