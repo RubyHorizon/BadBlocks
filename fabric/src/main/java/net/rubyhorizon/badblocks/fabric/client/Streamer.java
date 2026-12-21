@@ -15,6 +15,10 @@ import java.nio.file.*;
 public final class Streamer implements ClientModInitializer {
     static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("badblocks-client.json");
     static final class Options {
+        volatile boolean voice=false,base=false;
+        String lang="game";
+        int volume=100;
+        boolean own=false,visual=true,maskSpeech=true;
         int rate=0;
         boolean banWords=false,allProfanity=false,narrate=true;
         List<String> banned=List.of("пидор","пидар","педик","ниггер","нигга","гомосек","даун","ретард","nigger","faggot","retard");
@@ -31,6 +35,8 @@ public final class Streamer implements ClientModInitializer {
                 if(o!=null&&o.banned!=null)options=o;
             }else save();
         }catch(Exception e){options.banWords=options.allProfanity=true;}
+        Whisper.prepare();
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(Whisper::tick);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->dispatcher.register(
             ClientCommands.literal("bbconfig").executes(c->{
                 Minecraft mc=Minecraft.getInstance();
