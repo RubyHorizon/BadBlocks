@@ -97,7 +97,7 @@ public final class Game {
         if(n<=0)return;
         cooldown.put(p.getUUID(),now+600);
         var w=p.level();
-        for(var at:BlockPos.withinManhattan(leader.pos,4,3,4)){
+        for(var at:BlockPos.withinManhattan(leader.pos,5)){
             if(leader.friends.size()>=n)break;
             if(at.equals(leader.pos)||!w.isLoaded(at)||!w.mayInteract(p,at)||server.isUnderSpawnProtection(w,at,p))continue;
             var state=w.getBlockState(at);
