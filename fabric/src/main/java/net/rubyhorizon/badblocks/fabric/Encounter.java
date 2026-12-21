@@ -106,8 +106,8 @@ final class Encounter {
         if(!mind.hostile()&&walker!=null)stopFight();
         if(mind.hostile()&&cfg.visuals){
             if(now>=tacticEnd){
-                tactic=List.of("rush","orbit","feint","dance","rush").get(world.random.nextInt(5));
-                tacticEnd=now()+38;
+                tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
+                tacticEnd=now+38;
             }
             if(now>=thinkAt&&pending==null&&BadBlocks.game.sessions.get(target)==this&&near(p,cfg.maxDistance)&&cfg.ai.enabled){
                 thinkAt=now+160;
