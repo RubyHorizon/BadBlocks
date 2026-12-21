@@ -30,7 +30,7 @@ public final class VoicePlugin implements VoicechatPlugin {
     }
     public String getPluginId(){return "badblocks";}
     public void initialize(VoicechatApi api){
-        this.api=api;
+        this.api=api;BadBlocks.LOG.info("Simple Voice Chat integration ready");
         timer.scheduleAtFixedRate(this::flush,250,250,TimeUnit.MILLISECONDS);
     }
     public void registerEvents(EventRegistration events){
