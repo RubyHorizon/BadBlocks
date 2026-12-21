@@ -33,6 +33,7 @@ public final class BadBlocks implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(s->{if(game!=null)game.tick();});
         ServerPlayConnectionEvents.DISCONNECT.register((h,s)->{
             if(game==null)return;
+            VoiceAccess.clear(h.player.getUUID());
             game.cancel(h.player);game.until.remove(h.player.getUUID());game.sessions.remove(h.player.getUUID());
             for(var e:game.active.values())e.permits.remove(h.player.getUUID());
         });
@@ -75,6 +76,19 @@ public final class BadBlocks implements ModInitializer {
         });
         d.register(literal("bb").then(text));
         d.register(literal("badblocks").then(literal("say").then(text))
+            .then(literal("voice")
+                .then(literal("on").executes(c->{
+                    var p=c.getSource().getPlayerOrException();
+                    if(game==null||!game.cfg.voiceInput.enabled){
+                        p.sendSystemMessage(Component.literal("Voice input is disabled by the server."));return 0;
+                    }
+                    VoiceAccess.consent.add(p.getUUID());
+                    p.sendSystemMessage(Component.literal("Voice input enabled. During block dialogue, audio is sent to the server's configured transcription service. /badblocks voice off to stop."));
+                    return 1;
+                }))
+                .then(literal("off").executes(c->{
+                    VoiceAccess.clear(c.getSource().getPlayerOrException().getUUID());return 1;
+                })))
             .then(literal("personality").executes(c->{
                 var p=c.getSource().getPlayerOrException();
                 var e=game==null?null:game.sessions.get(p.getUUID());

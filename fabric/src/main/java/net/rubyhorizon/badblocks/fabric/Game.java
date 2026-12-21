@@ -247,6 +247,10 @@ public final class Game {
             e.tick(now());
         }
         if(now()%10==0)for(var player:server.getPlayerList().getPlayers()){
+            UUID uid=player.getUUID();
+            if(cfg.voiceInput.enabled&&until.getOrDefault(uid,0L)>now()&&sessions.containsKey(uid))
+                VoiceAccess.sessions.put(uid,sessions.get(uid));
+            else VoiceAccess.sessions.remove(uid);
             var e=sessions.get(player.getUUID());
             if(e!=null&&(!e.near(player,cfg.maxDistance)||until.getOrDefault(player.getUUID(),0L)<=now())){
                 sessions.remove(player.getUUID());until.remove(player.getUUID());continue;
@@ -263,6 +267,7 @@ public final class Game {
             "§6Злость §c"+"■".repeat(n)+"§8"+"■".repeat(10-n)+" §f"+e.mind.anger+"%"+(e.mind.hostile()?" §c♥ "+e.mind.hp:"")));
     }
     void close(){
+        VoiceAccess.sessions.clear();VoiceAccess.consent.clear();
         save();brain.close();io.close();active.values().forEach(Encounter::close);sessions.clear();
     }
 }
