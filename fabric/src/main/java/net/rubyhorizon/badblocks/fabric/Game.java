@@ -138,21 +138,33 @@ public final class Game {
         var m=mining.remove(p.getUUID());
         if(m!=null)m.e.world.destroyBlockProgress(p.getId(),m.e.pos,-1);
     }
+    private boolean hoe(ServerPlayer p){
+        var id=BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString();
+        return id.equals("minecraft:diamond_hoe")||id.equals("minecraft:netherite_hoe");
+    }
+    public boolean tap(ServerPlayer p,BlockPos pos){
+        if(!applies(p,pos)||!access(p,pos)||!Encounter.name(p.level().getBlockState(pos)).equals("minecraft:bedrock"))return false;
+        var e=active.get(new Key(p.level(),pos));
+        if(e!=null&&e.bedrock&&e.allowed(p,now())&&hoe(p))p.gameMode.destroyBlock(pos);
+        else start(p,pos);
+        p.connection.send(new ClientboundBlockUpdatePacket(pos,p.level().getBlockState(pos)));
+        return true;
+    }
     public boolean start(ServerPlayer p,BlockPos pos){
         cancel(p);
         if(!applies(p,pos)||!access(p,pos))return false;
         String type=Encounter.name(p.level().getBlockState(pos));
         double trust=trust(p,pos,type);
-        if((trust>=75||trust>=30&&p.getRandom().nextFloat()<.6f)&&p.hasCorrectToolForDrops(p.level().getBlockState(pos)))return false;
+        if(!type.equals("minecraft:bedrock")&&(trust>=75||trust>=30&&p.getRandom().nextFloat()<.6f)&&p.hasCorrectToolForDrops(p.level().getBlockState(pos)))return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
         if(e==null){
             if(active.size()>=cfg.maxActiveBlocks)forget(active.keySet().iterator().next());
             e=new Encounter(p.level(),pos,cfg);active.put(k,e);
-            e.mind.change(memory.getOrDefault(key(e),0));
+            if(!e.bedrock)e.mind.change(memory.getOrDefault(key(e),0));
             e.language=p.clientInformation().language();
-            e.mind.change(trust<=-50?81:trust<=-30?35:0);
+            if(!e.bedrock)e.mind.change(trust<=-50?81:trust<=-30?35:0);
         }
         UUID id=p.getUUID();
         var previous=sessions.put(id,e);
@@ -164,6 +176,18 @@ public final class Game {
         }
         if(previous!=null&&previous!=e)previous.permits.remove(id);
         e.last=now();e.target=id;e.language=p.clientInformation().language();
+        if(e.bedrock){
+            e.mind.calm();
+            var talk=e.talks.computeIfAbsent(id,x->new Philosophy());
+            if(e.allowed(p,now())){
+                if(hoe(p))return false;
+                p.sendOverlayMessage(Component.literal(talk.line(e.language,3)));return true;
+            }
+            if(talk.progress()==3){talk=new Philosophy();e.talks.put(id,talk);}
+            e.highlight(now());
+            if(now()>=e.hitAt){e.hitAt=now()+30;e.speak(talk.line(e.language,talk.progress()),now());}
+            return true;
+        }
         if(e.allowed(p,now())&&p.hasCorrectToolForDrops(e.state()))return false;
         e.highlight(now());
         if(canMine(p,pos)){
@@ -214,6 +238,14 @@ public final class Game {
         e.target=p.getUUID();e.last=now();e.language=p.clientInformation().language();e.highlight(now());
         e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
         e.remember("Игрок: "+s);
+        if(e.bedrock){
+            var talk=e.talks.computeIfAbsent(p.getUUID(),x->new Philosophy());
+            if(e.allowed(p,now()))return;
+            boolean advanced=talk.answer(s);
+            String line=talk.line(e.language,advanced?talk.progress():4);
+            if(talk.progress()==3)e.yieldTo(p,now(),line);else e.speak(line,now());
+            return;
+        }
         var reply=Rules.reply(e.voice,s,e.turns.merge(p.getUUID(),1,Integer::sum));
         ask(e,p,s,new Rules.Answer(DialogueLanguage.line(e.language,reply.allow_break()?2:1,reply.message()),
             reply.anger_delta(),reply.intent(),reply.allow_break()));

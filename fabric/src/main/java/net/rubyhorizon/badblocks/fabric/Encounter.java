@@ -28,6 +28,7 @@ final class Encounter {
     final Rules.Voice voice;
     final Disposition personality;
     final boolean bedrock;
+    final Map<UUID,Philosophy> talks=new HashMap<>();
     final Rules.Mind mind=new Rules.Mind();
     final List<String> history=new ArrayList<>();
     final Map<UUID,Long> permits=new HashMap<>();
