@@ -139,7 +139,7 @@ final class Encounter {
             }else created.close();
         }
         if(mind.hostile()&&walker!=null){
-            if(walker==null&&tacticEnd==0)tacticEnd=now+36;
+            mind.hp=(int)Math.ceil(walker.mob.getHealth());
             if(now>=tacticEnd){
                 tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
                 tacticEnd=now+38;
@@ -163,12 +163,8 @@ final class Encounter {
             }
         }
         if(now<attackAt||mind.anger<41||!clear(from,to,p))return;
-        if(!forceSpit&&mind.hostile()&&from.distanceToSqr(to)<6.25){
-            if(walker!=null)walker.punch=4;
-            if(!p.isCreative())p.hurtServer(world,world.damageSources().generic(),cfg.attackDamage);
-            world.playSound(null,from.x,from.y,from.z,SoundEvents.SLIME_ATTACK,SoundSource.BLOCKS,.5f,1.4f);
-            attackAt=now+cfg.attackCooldownTicks;
-        }else{
+        if(walker!=null&&from.distanceToSqr(to)<6.25)return;
+        {
             world.playSound(null,from.x,from.y,from.z,SoundEvents.LAVA_POP,SoundSource.BLOCKS,1f,.72f);
             forceSpit=false;spit=from;aim=to;flight=9;attackAt=now+Math.max(10,cfg.spitCooldownTicks);
         }

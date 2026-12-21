@@ -7,6 +7,16 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RulesTest {
+    @Test void trustUsesOneTierPerEvent(){
+        var id=UUID.randomUUID();
+        var events=List.of(new Reputation.Event(id.toString(),"w","stone",0,0,0,1));
+        assertEquals(3,Reputation.score(events,id,"w","stone",16,0,0));
+        assertEquals(1.5,Reputation.score(events,id,"w","stone",100,0,0));
+        assertEquals(.5,Reputation.score(events,id,"w","stone",101,0,0));
+        assertEquals(.5,Reputation.score(events,id,"w","wood",0,0,0));
+        assertEquals(0,Reputation.score(events,id,"nether","stone",0,0,0));
+        assertEquals(0,Reputation.score(events,UUID.randomUUID(),"w","stone",0,0,0));
+    }
     @Test void newAndOldConfig(@TempDir Path root)throws Exception{
         var f=root.resolve("badblocks.json");
         var c=Config.load(f);

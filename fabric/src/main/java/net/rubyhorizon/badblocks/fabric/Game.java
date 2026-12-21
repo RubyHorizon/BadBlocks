@@ -162,7 +162,7 @@ public final class Game {
         Encounter e=sessions.get(id);
         if(e==null||until.getOrDefault(id,0L)<=now()||!e.near(p,cfg.maxDistance)||!e.exists()||e.allowed(p,now()))return false;
         if(text.strip().equals("!")){
-            until.remove(id);sessions.remove(id);
+            until.remove(id);sessions.remove(id);VoiceAccess.sessions.remove(id);
             p.sendSystemMessage(Component.literal("Общий чат включён"));
         }else say(p,text);
         return true;
@@ -180,7 +180,9 @@ public final class Game {
         e.target=p.getUUID();e.last=now();e.language=p.clientInformation().language();e.highlight(now());
         e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
         e.remember("Игрок: "+s);
-        ask(e,p,s,Rules.reply(e.voice,s,e.turns.merge(p.getUUID(),1,Integer::sum)));
+        var reply=Rules.reply(e.voice,s,e.turns.merge(p.getUUID(),1,Integer::sum));
+        ask(e,p,s,new Rules.Answer(DialogueLanguage.line(e.language,reply.allow_break()?2:1,reply.message()),
+            reply.anger_delta(),reply.intent(),reply.allow_break()));
     }
     void ask(Encounter e,ServerPlayer p,String input,Rules.Answer local){
         long rev=++e.revision;
@@ -221,7 +223,7 @@ public final class Game {
     }
     void respond(Encounter e,ServerPlayer p,Rules.Answer a){
         if(a==null)return;
-        if(!cfg.ai.enabled&&a.allow_break())a=new Rules.Answer(DialogueLanguage.line(e.language,2,a.message()),a.anger_delta(),a.intent(),true);
+
         if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break()){e.speak(DialogueLanguage.line(e.language,0,e.voice.hello()),now());return;}
         if(a.allow_break()&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
         else{
@@ -250,7 +252,7 @@ public final class Game {
         }
         if(now()%10==0)for(var player:server.getPlayerList().getPlayers()){
             UUID uid=player.getUUID();
-            if(cfg.voiceInput.enabled&&until.getOrDefault(uid,0L)>now()&&sessions.containsKey(uid))
+            if(cfg.voiceInput.enabled&&until.getOrDefault(uid,0L)>now()&&sessions.containsKey(uid)&&!sessions.get(uid).allowed(player,now())&&sessions.get(uid).near(player,cfg.maxDistance))
                 VoiceAccess.sessions.put(uid,sessions.get(uid));
             else VoiceAccess.sessions.remove(uid);
             var e=sessions.get(player.getUUID());

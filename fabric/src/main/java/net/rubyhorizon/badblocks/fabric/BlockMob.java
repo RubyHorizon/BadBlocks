@@ -31,6 +31,10 @@ public final class BlockMob extends PathfinderMob {
     static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder attributes(){
         return createMobAttributes().add(Attributes.ATTACK_DAMAGE,3);
     }
+    @Override public boolean doHurtTarget(ServerLevel level,Entity target){
+        if(encounter!=null&&encounter.walker!=null)encounter.walker.punch=4;
+        return super.doHurtTarget(level,target);
+    }
     @Override public boolean shouldBeSaved(){return false;}
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount){
         if(encounter==null)return false;
