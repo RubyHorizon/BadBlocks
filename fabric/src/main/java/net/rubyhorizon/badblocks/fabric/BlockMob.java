@@ -9,7 +9,7 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A vanilla pathfinding mob. Dialogue controls its target, goals control movement. */
-final class BlockMob extends PathfinderMob {
+public final class BlockMob extends PathfinderMob {
     Encounter encounter;
     BlockMob(EntityType<? extends PathfinderMob> type,Level level){
         super(type,level);
