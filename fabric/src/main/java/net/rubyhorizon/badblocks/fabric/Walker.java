@@ -16,26 +16,21 @@ import java.util.function.Consumer;
 /** Server-side puppet. Keep the real block and its inventory in place. */
 final class Walker {
     final ServerLevel level;
-    final Interaction box;
+    final BlockMob mob;
     final List<Display.BlockDisplay> parts=new ArrayList<>();
     Vec3 feet;
     int tick,punch;
-    Walker(ServerLevel world,BlockPos origin,ServerPlayer target,Consumer<ServerPlayer> hit){
+    Walker(ServerLevel world,BlockPos origin,ServerPlayer target,Encounter encounter){
         level=world;
-        feet=Vec3.atBottomCenterOf(origin.above());
+        mob=new BlockMob(world,encounter);
+        feet=Vec3.atBottomCenterOf(origin);
         for(Direction dir:Direction.Plane.HORIZONTAL){
             Vec3 v=Vec3.atBottomCenterOf(origin.relative(dir));
-            if(free(v)&&(!free(feet)||v.distanceToSqr(target.position())<feet.distanceToSqr(target.position())))feet=v;
+            if(free(v)){feet=v;break;}
         }
-        box=new Interaction(EntityTypes.INTERACTION,world){
-            public boolean shouldBeSaved(){return false;}
-            public boolean skipAttackInteraction(Entity attacker){
-                if(attacker instanceof ServerPlayer player)hit.accept(player);
-                return true;
-            }
-        };
-        box.setWidth(1.05f);box.setHeight(1.45f);box.setPos(feet);world.addFreshEntity(box);
-        add(world.getBlockState(origin));
+        mob.setPos(feet);mob.setTarget(target);
+        world.addFreshEntity(mob);
+        add(encounter.original);
         for(int i=0;i<2;i++){
             add(color("black")); add(color("white")); // arm and glove
             add(color("black")); add(color("red"));   // leg and shoe
@@ -69,35 +64,12 @@ final class Walker {
         part.setTransformationInterpolationDelay(0);
         if(tick==1)level.addFreshEntity(part);
     }
-    Vec3 grounded(Vec3 at){
-        for(int i=0;i<5&&free(at.add(0,-.2,0));i++)at=at.add(0,-.2,0);
-        return free(at.add(0,-.21,0))?null:at;
-    }
     void move(ServerPlayer target,String tactic){
         tick++;
+        feet=mob.position();
         Vec3 delta=target.position().subtract(feet).multiply(1,0,1);
-        double distance=delta.length();
+        boolean walk=mob.getDeltaMovement().horizontalDistanceSqr()>.0001;
         double phase=tick*.88,beat=Math.sin(phase),lift=Math.abs(beat);
-        double forward=distance>2.25?.25:distance<1.95?-.18:0,side=0;
-        switch(tactic){
-            case "rush" -> forward*=1.5;
-            case "orbit" -> {side=.23;forward=(distance-2)*.12;}
-            case "feint" -> forward=tick%16<6?-.18:distance>1.95?.39:0;
-            case "dance" -> side=.29*Math.sin(tick*.5);
-            case "flee" -> forward=distance<4?-.24:0;
-        }
-        Vec3 step=delta.normalize().scale(Math.clamp(forward,-.3,.4)).add(delta.normalize().yRot(1.5708f).scale(side));
-        boolean walk=step.lengthSqr()>.001;
-        if(walk)for(float turn:new float[]{0,.8f,-.8f,1.48f,-1.48f}){
-            Vec3 next=feet.add(step.yRot(turn));
-            if(!free(next)){
-                if(!free(feet.add(0,1,0))||!free(next.add(0,1,0)))continue;
-                next=next.add(0,1,0);
-            }
-            Vec3 ground=grounded(next);
-            if(ground!=null){feet=ground;break;}
-        }
-        box.setPos(feet);
         var face=new Quaternionf().rotateY((float)Math.atan2(delta.x,delta.z));
         double lean=beat*(tactic.equals("dance")?.34:walk?.19:.09),hop=.87+lift*(tactic.equals("dance")?.38:walk?.17:.06);
         pose(0,face,lean,hop,0,.91,.91,.91,-lean,0);
@@ -123,5 +95,5 @@ final class Walker {
         pose(20,new Quaternionf(face).rotateY(tick*1.14f),lean,hop+.7,0,.83,.07,.13,.17*beat,0);
         if(punch>0)punch--;
     }
-    void close(){box.discard();parts.forEach(Entity::discard);}
+    void close(){mob.discard();parts.forEach(Entity::discard);}
 }

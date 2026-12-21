@@ -19,6 +19,8 @@ final class Encounter {
     final ServerLevel world;
     final BlockPos pos;
     final String id;
+    final BlockState original;
+    boolean defeated;
     final Config cfg;
     final Rules.Voice voice;
     final Rules.Mind mind=new Rules.Mind();
@@ -38,12 +40,12 @@ final class Encounter {
     long awaiting=-1;
     final String chaos=List.of("суд над инструментом","панический торг","рэп-баттл","культ соседнего блока","театр абсурда","дуэль чести","шантаж погодой","пророчество о дропе").get(java.util.concurrent.ThreadLocalRandom.current().nextInt(8));
     Encounter(ServerLevel w,BlockPos p,Config config){
-        world=w;pos=p.immutable();cfg=config;id=name(state());
+        world=w;pos=p.immutable();cfg=config;original=w.getBlockState(pos);id=name(original);
         voice=cfg.voices.getOrDefault(id,Rules.DEFAULT);
     }
     static String name(BlockState s){return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();}
-    BlockState state(){return world.getBlockState(pos);}
-    boolean exists(){return world.isLoaded(pos)&&name(state()).equals(id);}
+    BlockState state(){return original;}
+    boolean exists(){return !defeated&&world.isLoaded(pos)&&(walker!=null?walker.mob.isAlive():name(state()).equals(id));}
     boolean near(ServerPlayer p,int radius){
         return p!=null&&p.isAlive()&&!p.isCreative()&&!p.isSpectator()&&p.level()==world&&
             p.position().distanceToSqr(Vec3.atCenterOf(pos))<=radius*(double)radius;
@@ -105,7 +107,19 @@ final class Encounter {
             return;
         }
         if(!mind.hostile()&&walker!=null)stopFight();
-        if(mind.hostile()&&cfg.visuals){
+        if(mind.hostile()&&walker==null){
+            // Preserve inventories and other block entity data in place.
+            if(original.hasBlockEntity()||!world.mayInteract(p,pos)||!world.getBlockState(pos).equals(original)){
+                mind.calm();return;
+            }
+            Walker created=new Walker(world,pos,p,this);
+            if(created.mob.isAddedToLevel()){
+                walker=created;
+                world.removeBlock(pos,false);
+                world.levelEvent(2001,pos,net.minecraft.world.level.block.Block.getId(original));
+            }else created.close();
+        }
+        if(mind.hostile()&&walker!=null){
             if(walker==null&&tacticEnd==0)tacticEnd=now+36;
             if(now>=tacticEnd){
                 tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
@@ -116,8 +130,8 @@ final class Encounter {
                 BadBlocks.game.ask(this,p,"Бой продолжается, выбери новый трюк",null);
                 thinkAt=now+160;
             }
-            if(walker==null)walker=new Walker(world,pos,p,attacker->strike(attacker,world.getServer().getTickCount()));
-            else if(now%2==0)walker.move(p,tactic);
+            walker.mob.setTarget(p);
+            if(now%2==0)walker.move(p,tactic);
             if(bubble!=null)bubble.setPos(walker.feet.add(0,2.18,0));
         }
         Vec3 from=walker==null?Vec3.atCenterOf(pos).add(0,.58,0):walker.feet.add(0,.8,0);
@@ -148,7 +162,12 @@ final class Encounter {
     }
     void stopFight(){
         forceSpit=false;
-        if(walker!=null){walker.close();walker=null;}
+        if(walker!=null){
+            walker.close();
+            if(!defeated&&world.isLoaded(pos)&&world.getBlockState(pos).isAir())
+                world.setBlock(pos,original,3);
+            walker=null;
+        }
         if(bubble!=null)bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));
         spit=null;
     }
