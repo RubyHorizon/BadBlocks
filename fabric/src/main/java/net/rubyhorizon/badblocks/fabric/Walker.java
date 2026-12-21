@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 final class Walker {
     final ServerLevel level;
     final BlockMob mob;
+    final boolean spawned;
     final List<Display.BlockDisplay> parts=new ArrayList<>();
     Vec3 feet;
     int tick,punch;
@@ -29,7 +30,7 @@ final class Walker {
             if(free(v)){feet=v;break;}
         }
         mob.setPos(feet);mob.setTarget(target);
-        world.addFreshEntity(mob);
+        spawned=world.addFreshEntity(mob);
         add(encounter.original);
         for(int i=0;i<2;i++){
             add(color("black")); add(color("white")); // arm and glove
@@ -66,6 +67,8 @@ final class Walker {
     }
     void move(ServerPlayer target,String tactic){
         tick++;
+        parts.getFirst().setBlockState(mob.hurtTime>0 && (mob.hurtTime%4!=0)
+            ? net.minecraft.world.level.block.Blocks.RED_CONCRETE.defaultBlockState() : mob.encounter.original);
         feet=mob.position();
         Vec3 delta=target.position().subtract(feet).multiply(1,0,1);
         boolean walk=mob.getDeltaMovement().horizontalDistanceSqr()>.0001;

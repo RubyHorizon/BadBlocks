@@ -113,7 +113,7 @@ final class Encounter {
                 mind.calm();return;
             }
             Walker created=new Walker(world,pos,p,this);
-            if(created.mob.isAddedToLevel()){
+            if(created.spawned){
                 walker=created;
                 world.removeBlock(pos,false);
                 world.levelEvent(2001,pos,net.minecraft.world.level.block.Block.getId(original));

@@ -38,8 +38,15 @@ final class BlockMob extends Zombie {
             encounter.last=level.getServer().getTickCount();
         }
         // Vanilla damage handling supplies hurt animation, knockback and death.
-        return super.hurtServer(level,source,amount);
+        boolean hit=super.hurtServer(level,source,amount);
+        if(hit){
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,getX(),getY()+.8,getZ(),12,.35,.4,.35,.12);
+            level.playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.STONE_HIT,
+                net.minecraft.sounds.SoundSource.HOSTILE,1f,1f);
+        }
+        return hit;
     }
+    @Override protected boolean shouldDropLoot(ServerLevel level){return false;}
     @Override public void die(DamageSource source){
         if(!isDeadOrDying()||!encounter.defeated){
             encounter.defeated=true;
