@@ -18,10 +18,11 @@ public final class Streamer implements ClientModInitializer {
         volatile boolean voice=false,base=false;
         String lang="game";
         int volume=100;
-        boolean transcript=true,own=false,visual=true,maskSpeech=true;
+        boolean own=false,visual=true,maskSpeech=true;
         int rate=0;
         boolean banWords=false,allProfanity=false,narrate=true;
-        List<String> banned=List.of("пидор","пидар","педик","ниггер","нигга","гомосек","даун","ретард","nigger","faggot","retard");
+        int filterVersion=1;
+        List<String> banned=List.of("пидорас","пидрила","пидр","педрила","нигер","нигроид","чурка","хачик","хохол","кацап","москаль","жидяра","долбоёб","еблан","мразь","дебил","имбецил","аутист","підарас","підар","довбойоб","дебіл","nigga","n1gger","fagg0t","tranny","kike","chink","spic","wetback","cunt","motherfucker","wanker","schwuchtel","hurensohn","missgeburt","arschloch","connard","enculé","salope","putain","maricón","maricon","gilipollas","pendejo","hijoputa","pedał","debil","skurwysyn","kurwa","viado","arrombado","filho da puta","babaca","傻逼","白痴","去死","混蛋","死ね","くたばれ","クソ野郎","馬鹿野郎","пидор","пидар","педик","ниггер","нигга","гомосек","даун","ретард","nigger","faggot","retard");
     }
     static Options options=new Options();
     static void save(){
@@ -32,7 +33,14 @@ public final class Streamer implements ClientModInitializer {
         try{
             if(Files.exists(FILE)){
                 var o=Config.JSON.fromJson(Files.readString(FILE),Options.class);
-                if(o!=null&&o.banned!=null)options=o;
+                if(o!=null&&o.banned!=null){
+                    options=o;
+                    if(!com.google.gson.JsonParser.parseString(Files.readString(FILE)).getAsJsonObject().has("filterVersion")){
+                        var words=new LinkedHashSet<>(o.banned);
+                        words.addAll(new Options().banned);
+                        options.banned=List.copyOf(words);save();
+                    }
+                }
             }else save();
         }catch(Exception e){options.banWords=options.allProfanity=true;}
         Whisper.prepare();

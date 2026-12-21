@@ -99,7 +99,6 @@ public final class Whisper {
                 String text=recognize(pcm,m,locale);
                 mc.execute(()->{
                     last=text;
-                    if(!preview&&Streamer.options.transcript&&mc.player!=null)mc.player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(text));
                     if(!preview&&Streamer.options.voice&&mc.getConnection()!=null&&id.equals(session)&&System.currentTimeMillis()<until&&!text.isBlank()&&text.length()<=200)
                         mc.getConnection().sendCommand("badblocks spoken "+id+" "+text);
                 });

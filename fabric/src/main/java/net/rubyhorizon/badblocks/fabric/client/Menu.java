@@ -40,7 +40,6 @@ public final class Menu extends Screen {
                 row("model",options.base?"Base · 148 MB":"Tiny Q5 · 32 MB",()->{options.base=!options.base;Whisper.prepare();});
                 row("language",options.lang.equals("game")?tr("game").getString():options.lang,()->options.lang=langs.get((langs.indexOf(options.lang)+1)%langs.size()));
                 row("mic","10 s",()->{Whisper.last="";Whisper.test=System.currentTimeMillis()+10000;}).active=!Whisper.ready.isEmpty();
-                toggle("transcript",options.transcript,()->options.transcript=!options.transcript);
             }
             case 2 -> {
                 toggle("speech",options.narrate,()->options.narrate=!options.narrate);
