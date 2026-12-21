@@ -14,5 +14,8 @@ abstract class ChatMask {
         return line==m.content()?m:new net.minecraft.client.multiplayer.chat.GuiMessage(m.addedTime(),line,m.signature(),m.source(),m.tag());
     }
     @ModifyVariable(method="addServerSystemMessage",at=@At("HEAD"),argsOnly=true)
-    private Component badblocks$chat(Component line){return Streamer.filter(line);}
+    private Component badblocks$chat(Component line){
+        net.rubyhorizon.badblocks.fabric.client.BlockNarration.speak(line);
+        return Streamer.filter(line);
+    }
 }

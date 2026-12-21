@@ -144,11 +144,6 @@ final class Encounter {
                 tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
                 tacticEnd=now+38;
             }
-            if(false){
-                thinkAt=now+160;
-                BadBlocks.game.ask(this,p,"Бой продолжается, выбери новый трюк",null);
-                thinkAt=now+160;
-            }
             walker.mob.setTarget(p);
             if(now%2==0)walker.move(p,tactic);
             if(bubble!=null)bubble.setPos(walker.feet.add(0,2.18,0));

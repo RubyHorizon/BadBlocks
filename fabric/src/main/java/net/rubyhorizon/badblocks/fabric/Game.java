@@ -224,14 +224,6 @@ public final class Game {
         if(a.allow_break()&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
         else{
             e.mind.change(a.anger_delta());
-            switch(a.intent()){
-                case "calm" -> {e.mind.anger=Math.min(20,e.mind.anger);e.stopFight();}
-                case "spit" -> {e.mind.anger=Math.max(41,e.mind.anger);e.forceSpit=true;}
-                case "awaken","rush","orbit","dance","flee","feint" -> {
-                    e.mind.anger=Math.max(81,e.mind.anger);
-                    e.tactic=a.intent();e.tacticEnd=now()+70;
-                }
-            }
             e.speak(a.message(),now());
         }
     }

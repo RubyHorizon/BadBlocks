@@ -15,7 +15,7 @@ import java.nio.file.*;
 public final class Streamer implements ClientModInitializer {
     static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("badblocks-client.json");
     static final class Options {
-        boolean banWords=false,allProfanity=false;
+        boolean banWords=false,allProfanity=false,narrate=true;
         List<String> banned=List.of("пидор","пидар","педик","ниггер","нигга","гомосек","даун","ретард","nigger","faggot","retard");
     }
     static Options options=new Options();
@@ -80,6 +80,10 @@ public final class Streamer implements ClientModInitializer {
                     save();refresh();b.setMessage(label(bans));
                 }).bounds(width/2-110,height/2+(bans?-24:1),220,20).build());
             }
+            addRenderableWidget(Button.builder(Component.literal("Озвучка блоков "+(options.narrate?"ВКЛ":"ВЫКЛ")),b->{
+                options.narrate=!options.narrate;save();
+                b.setMessage(Component.literal("Озвучка блоков "+(options.narrate?"ВКЛ":"ВЫКЛ")));
+            }).bounds(width/2-110,height/2+68,220,20).build());
             if(Minecraft.getInstance().getSingleplayerServer()!=null)
                 addRenderableWidget(Button.builder(Component.literal("ИИ и мат блоков"),b->Minecraft.getInstance().gui.setScreen(new Settings()))
                     .bounds(width/2-110,height/2+24,220,20).build());
