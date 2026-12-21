@@ -20,9 +20,10 @@ final class Encounter {
     final BlockPos pos;
     final String id;
     final BlockState original;
-    boolean defeated;
+    boolean defeated,helper;
+    final List<Encounter> friends=new ArrayList<>();
     String language="en_us";
-    final int variant=java.util.concurrent.ThreadLocalRandom.current().nextInt(4);
+    final int variant=java.util.concurrent.ThreadLocalRandom.current().nextInt(10);
     final Config cfg;
     final Rules.Voice voice;
     final Rules.Mind mind=new Rules.Mind();
@@ -133,7 +134,7 @@ final class Encounter {
             return;
         }
         if(!mind.hostile()&&walker!=null)stopFight();
-        if(mind.hostile()&&walker==null){
+        if(mind.hostile()&&walker==null&&!helper){
             // Preserve inventories and other block entity data in place.
             if(original.hasBlockEntity()||!world.mayInteract(p,pos)||!world.getBlockState(pos).equals(original)){
                 mind.calm();return;
@@ -141,11 +142,17 @@ final class Encounter {
             Walker created=new Walker(world,pos,p,this);
             if(created.spawned){
                 walker=created;
+                BadBlocks.game.recruit(this,p,now);
                 world.removeBlock(pos,false);
                 world.levelEvent(2001,pos,net.minecraft.world.level.block.Block.getId(original));
             }else created.close();
         }
         if(mind.hostile()&&walker!=null){
+            for(var it=friends.iterator();it.hasNext();){
+                var ally=it.next();
+                if(!ally.exists()||ally.walker==null||!ally.near(p,14)){ally.close();it.remove();}
+                else {ally.walker.mob.setTarget(p);if(now%2==0)ally.walker.move(p,"rush");}
+            }
             mind.hp=(int)Math.ceil(walker.mob.getHealth());
             if(now>=tacticEnd){
                 tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
@@ -178,10 +185,12 @@ final class Encounter {
 
     }
     void stopFight(){
+        for(var ally:friends)ally.close();
+        friends.clear();
         forceSpit=false;
         if(walker!=null){
             walker.close();
-            if(!defeated&&world.isLoaded(pos)&&world.getBlockState(pos).isAir())
+            if(!helper&&!defeated&&world.isLoaded(pos)&&world.getBlockState(pos).isAir())
                 world.setBlock(pos,original,3);
             walker=null;
         }

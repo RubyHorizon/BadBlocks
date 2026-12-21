@@ -26,7 +26,8 @@ final class Walker {
         mob=new BlockMob(BlockEntities.LIVING_BLOCK,world);
         mob.initialize(encounter);
         feet=Vec3.atBottomCenterOf(origin);
-        for(Direction dir:Direction.Plane.HORIZONTAL){
+        if(encounter.helper)feet=Vec3.atBottomCenterOf(origin.above());
+        else for(Direction dir:Direction.Plane.HORIZONTAL){
             Vec3 v=Vec3.atBottomCenterOf(origin.relative(dir));
             if(free(v)){feet=v;break;}
         }
@@ -41,6 +42,7 @@ final class Walker {
         add(color("black"));
         for(String tint:List.of("pink","white","white","black","black","yellow","red"))add(color(tint));
         for(int i=0;i<4;i++)add(color(switch(encounter.variant){case 1->"orange";case 2->"lime";case 3->"magenta";default->"yellow";}));
+        for(int i=0;i<4;i++)add(color(switch(encounter.variant){case 3,5->"black";case 4->"pink";case 6,9->"red";case 8->"lime";default->"white";}));
         move(target,"rush");
     }
     static BlockState color(String c){
@@ -60,7 +62,7 @@ final class Walker {
         var part=parts.get(i);
         var q=new Quaternionf(facing).rotateZ((float)roll).rotateX((float)swing);
         int variant=mob.encounter.variant;
-        double sx=new double[]{1,1.22,.78,1.08}[variant],sy=new double[]{1,.84,1.22,.93}[variant];
+        double sx=switch(variant){case 1,2,6->1.2;case 4,7->.78;default->1;},sy=switch(variant){case 1,2,6->.82;case 4,7->1.15;default->1;};
         x*=sx;y*=sy;w*=sx;h*=sy;
         if(variant==2&&i==12)x+=.07;
         if(variant==3&&i==14){y+=.12;z+=.12;}
@@ -79,7 +81,7 @@ final class Walker {
         feet=mob.position();
         Vec3 delta=target.position().subtract(feet).multiply(1,0,1);
         boolean walk=mob.getDeltaMovement().horizontalDistanceSqr()>.0001;
-        double phase=tick*.88,beat=Math.sin(phase),lift=Math.abs(beat);
+        double phase=tick*switch(mob.encounter.variant){case 3,6->1.38;case 5,9->.47;default->.88;},beat=Math.sin(phase),lift=Math.abs(beat);
         var face=new Quaternionf().rotateY((float)Math.atan2(delta.x,delta.z));
         double lean=beat*(tactic.equals("dance")?.34:walk?.19:.09),hop=.87+lift*(tactic.equals("dance")?.38:walk?.17:.06);
         pose(0,face,lean,hop,0,.91,.91,.91,-lean,0);
@@ -103,10 +105,31 @@ final class Walker {
         }
         pose(19,face,lean,hop+.55,0,.065,.25,.065,-lean,0);
         pose(20,new Quaternionf(face).rotateY(tick*1.14f),lean,hop+.7,0,.83,.07,.13,.17*beat,0);
+        int v=mob.encounter.variant;
         for(int k=0;k<4;k++){
+            double s=k%2==0?1:-1,r=k/2;
+            switch(v){
+                case 0 -> pose(25+k,face,lean+s*.22,hop+.49+r*.09,.27-r*.25,.45,.12,1-r*.3,.1,0);
+                case 1 -> pose(25+k,face,lean+s*.64,hop+.26+r*.24,.08,.28,.26,.24,s*.45,beat);
+                case 2 -> pose(25+k,face,lean+s*(.64+r*.31),hop+.07+beat*.12,.2,.44,.53,.49,s*beat,.3);
+                case 3 -> {
+                    for(int t=0;t<2;t++)pose(21+k+t*4,face,s*.68,.39+.1*Math.sin(phase+k+t),r*.52+t*.26-.4,.13,1.1,.12,s*.83,beat*.33);
+                }
+                case 4 -> pose(25+k,face,s*.28,.51+lift*.1,r*.56-.28,.65,.14,.65,s*.29,0);
+                case 5 -> pose(25+k,face,s*(.46+.28*r),.71,.26,.08,1.34,.08,-s*.19,.14*beat);
+                case 6 -> pose(25+k,face,s*.93,.81+r*.27,.44,.52,.18,.52,s*.25,beat*.33);
+                case 7 -> pose(25+k,face,lean+s*.16,1.36+r*.32,.4,.32,.4,.33,lean,.1);
+                case 8 -> pose(25+k,face,s*(.3+r*.38),.53,.1,.13,1.11,.16,s*beat,.5);
+                case 9 -> pose(25+k,face,s*.32,.78+r*.51,-.55,.65,.71,.12,0,.2*beat);
+            }
+            if(v==3)continue;
             int side=k%2==0?1:-1;
             double row=k/2;
             switch(mob.encounter.variant){
+                case 4 -> pose(21+k,face,s*.22,.28,.12,.12,.68,.13,s*beat,0);
+                case 7 -> pose(21+k,face,lean+s*.14,1.59+r*.1,.71,.32,.1,.45,0,beat*.1);
+                case 8 -> pose(21+k,face,s*(.29+r*.11),1.53+r*.25,0,.13,.31,.14,s*.36,beat*.3);
+                case 9 -> pose(21+k,face,lean+s*(.12+.22*r),hop+.57,0,.16,.34+r*.23,.18,s*.18,0);
                 case 1 -> pose(21+k,face,lean+side*(.56+.18*row),hop+.32+.12*row,0,.14,.48,.14,-side*(.8+beat*.25),0);
                 case 2 -> pose(21+k,face,lean+side*.48,hop-.36+row*.36,.3,.16,.18,.65,beat,.5*side*beat);
                 case 3 -> pose(21+k,face,lean+side*(.12+.22*row),hop+.57,0,.16,.34+row*.23,.18,side*.18,0);

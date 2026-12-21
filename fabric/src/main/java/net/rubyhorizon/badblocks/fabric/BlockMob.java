@@ -62,7 +62,7 @@ public final class BlockMob extends PathfinderMob {
     @Override protected boolean shouldDropLoot(ServerLevel level){return false;}
     @Override public void die(DamageSource source){
         if(encounter==null||level().isClientSide()){super.die(source);return;}
-        if(!isDeadOrDying()||!encounter.defeated){
+        if(!encounter.helper&&!encounter.defeated){
             encounter.defeated=true;
             if(source.getEntity() instanceof ServerPlayer p&&BadBlocks.game!=null)
                 BadBlocks.game.forced(p,encounter);

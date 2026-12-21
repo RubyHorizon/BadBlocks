@@ -82,6 +82,34 @@ public final class Game {
         return !p.isCreative()&&!p.isSpectator()&&w.isLoaded(pos)&&!w.getBlockState(pos).isAir()&&
             cfg.applies(w.dimension().identifier().toString(),Encounter.name(w.getBlockState(pos)));
     }
+    final Map<UUID,Long> cooldown=new HashMap<>();
+    double trust(ServerPlayer p,BlockPos pos,String type){
+        return Math.clamp(5*Reputation.score(reputation,p.getUUID(),p.level().dimension().identifier().toString(),type,pos.getX(),pos.getY(),pos.getZ()),-100,100);
+    }
+    void recruit(Encounter leader,ServerPlayer p,long now){
+        if(cooldown.getOrDefault(p.getUUID(),0L)>now)return;
+        double score=trust(p,leader.pos,leader.id);
+        int n=score<=-90?6:score<=-70?3+p.getRandom().nextInt(3):score<=-50?1+p.getRandom().nextInt(2):0;
+        if(n==0)return;
+        int available=24;
+        for(var a:active.values())available-=a.friends.size()+(a.walker!=null?1:0);
+        n=Math.min(n,available);
+        if(n<=0)return;
+        cooldown.put(p.getUUID(),now+600);
+        var w=p.level();
+        for(var at:BlockPos.withinManhattan(leader.pos,4,3,4)){
+            if(leader.friends.size()>=n)break;
+            if(at.equals(leader.pos)||!w.isLoaded(at)||!w.mayInteract(p,at)||server.isUnderSpawnProtection(w,at,p))continue;
+            var state=w.getBlockState(at);
+            if(!state.isSolidRender()||state.hasBlockEntity()||!cfg.applies(w.dimension().identifier().toString(),Encounter.name(state)))continue;
+            var spawn=net.minecraft.world.phys.Vec3.atBottomCenterOf(at.above());
+            if(!w.noCollision(new AABB(spawn.x-.46,spawn.y,spawn.z-.46,spawn.x+.46,spawn.y+1.51,spawn.z+.46)))continue;
+            var ally=new Encounter(w,at,cfg);
+            ally.helper=true;ally.target=p.getUUID();ally.mind.change(100);
+            ally.walker=new Walker(w,at,p,ally);
+            if(ally.walker.spawned)leader.friends.add(ally);else ally.close();
+        }
+    }
     void forced(ServerPlayer p,Encounter e){
         reputation.add(new Reputation.Event(p.getUUID().toString(),e.world.dimension().identifier().toString(),
             e.id,e.pos.getX(),e.pos.getY(),e.pos.getZ(),-2));
@@ -114,8 +142,8 @@ public final class Game {
         cancel(p);
         if(!applies(p,pos)||!access(p,pos))return false;
         String type=Encounter.name(p.level().getBlockState(pos));
-        double trust=Reputation.score(reputation,p.getUUID(),p.level().dimension().identifier().toString(),type,pos.getX(),pos.getY(),pos.getZ());
-        if(trust>=6&&p.hasCorrectToolForDrops(p.level().getBlockState(pos)))return false;
+        double trust=trust(p,pos,type);
+        if((trust>=75||trust>=30&&p.getRandom().nextFloat()<.6f)&&p.hasCorrectToolForDrops(p.level().getBlockState(pos)))return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
@@ -124,7 +152,7 @@ public final class Game {
             e=new Encounter(p.level(),pos,cfg);active.put(k,e);
             e.mind.change(memory.getOrDefault(key(e),0));
             e.language=p.clientInformation().language();
-            e.mind.change((int)-Math.clamp(trust*2,-25,25));
+            e.mind.change(trust<=-50?81:trust<=-30?35:0);
         }
         UUID id=p.getUUID();
         var previous=sessions.put(id,e);
@@ -143,7 +171,7 @@ public final class Game {
             mining.put(id,new Mining(e,now()));
         }else if(e.allowed(p,now())){
             p.sendOverlayMessage(Component.literal("⛏ ✗"));
-        }else if(e.mind.hostile())e.strike(p,now());
+        }else if(e.mind.hostile()){e.hitAt=now()+8;}
         else if(now()>=e.hitAt){
             e.hitAt=now()+8;
             boolean first=!e.turns.containsKey(id);
@@ -231,7 +259,7 @@ public final class Game {
         if(a==null)return;
 
         if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break()){e.speak(DialogueLanguage.line(e.language,0,e.voice.hello()),now());return;}
-        if(a.allow_break()&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
+        if((a.allow_break()||trust(p,e.pos,e.id)>=30&&a.anger_delta()<0)&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
         else{
             e.mind.change(a.anger_delta());
             e.speak(a.message(),now());
@@ -249,6 +277,7 @@ public final class Game {
         }
         for(var k:List.copyOf(active.keySet())){
             var e=active.get(k);
+            if(e==null)continue;
             if(!e.exists()||now()-e.last>6000){forget(k);continue;}
             if(e.pending!=null&&!brain.cooling(e.target)){
                 var action=e.pending;e.pending=null;action.run();
