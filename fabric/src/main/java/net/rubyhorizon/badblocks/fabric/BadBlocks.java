@@ -16,7 +16,13 @@ import static net.minecraft.commands.Commands.*;
 public final class BadBlocks implements ModInitializer {
     static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("BadBlocks");
     public static Game game;
-    static final java.nio.file.Path PATH=FabricLoader.getInstance().getConfigDir().resolve("badblocks.json");
+    public static void updateLocal(Config settings){
+        if(game==null)return;
+        game.cfg.nsfw=settings.nsfw;
+        game.cfg.ai=settings.ai;
+        for(var e:game.active.values()){e.revision++;e.pending=null;}
+    }
+    public static final java.nio.file.Path PATH=FabricLoader.getInstance().getConfigDir().resolve("badblocks.json");
     public void onInitialize(){
         ServerLifecycleEvents.SERVER_STARTED.register(s->{
             try{game=new Game(s,Config.load(PATH));LOG.info("BadBlocks ready");}

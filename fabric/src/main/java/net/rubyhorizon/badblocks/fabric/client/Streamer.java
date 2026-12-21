@@ -31,6 +31,12 @@ public final class Streamer implements ClientModInitializer {
             }else save();
         }catch(Exception e){options.banWords=options.allProfanity=true;}
         ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->dispatcher.register(
+            ClientCommands.literal("bbconfig").executes(c->{
+                Minecraft mc=Minecraft.getInstance();
+                mc.schedule(()->mc.gui.setScreen(mc.getSingleplayerServer()==null?new Panel():new Settings()));
+                return 1;
+            })));
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher,registry)->dispatcher.register(
             ClientCommands.literal("bbstream").executes(c->{
                 Minecraft mc=Minecraft.getInstance();
                 mc.schedule(()->mc.gui.setScreen(new Panel()));
@@ -74,8 +80,11 @@ public final class Streamer implements ClientModInitializer {
                     save();refresh();b.setMessage(label(bans));
                 }).bounds(width/2-110,height/2+(bans?-24:1),220,20).build());
             }
+            if(Minecraft.getInstance().getSingleplayerServer()!=null)
+                addRenderableWidget(Button.builder(Component.literal("ИИ и мат блоков"),b->Minecraft.getInstance().gui.setScreen(new Settings()))
+                    .bounds(width/2-110,height/2+24,220,20).build());
             addRenderableWidget(Button.builder(Component.literal("Готово"),b->onClose())
-                .bounds(width/2-110,height/2+40,220,20).build());
+                .bounds(width/2-110,height/2+48,220,20).build());
         }
         public void extractRenderState(GuiGraphicsExtractor g){
             super.extractRenderState(g);

@@ -22,7 +22,7 @@ public final class Config {
         public boolean claudeCode=false;
         transient boolean messages;
         void connectLocal(){
-            if(!enabled||!claudeCode||!apiUrl.isBlank())return;
+            if(!enabled||!claudeCode)return;
             enabled=false;
             Path home=Path.of(System.getProperty("user.home"));
             if(!Files.isRegularFile(home.resolve(".claude/badblocks-opt-in")))return;
