@@ -67,8 +67,9 @@ public final class Whisper {
             try(var in=new AudioInputStream(new ByteArrayInputStream(pcm),new AudioFormat(16000,16,1,true,false),pcm.length/2)){
                 AudioSystem.write(in,AudioFileFormat.Type.WAVE,wav.toFile());
             }
-            var p=new ProcessBuilder(dir.resolve("whisper-cli.exe").toString(),"-m",m+".bin","-l",lang,"-f",wav.toString(),"-nt","-otxt","-t","4")
+            var p=new ProcessBuilder(dir.resolve("whisper-cli.exe").toString(),"-m",dir.resolve(m+".bin").toString(),"-l",lang,"-f",wav.toString(),"-nt","-otxt","-t","4")
                 .directory(dir.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            p.getOutputStream().close();
             if(!p.waitFor(45,TimeUnit.SECONDS)){p.destroyForcibly();throw new IOException();}
             return Files.readString(txt).strip().replaceAll("[\\r\\n]+"," ");
         }finally{Files.deleteIfExists(wav);Files.deleteIfExists(txt);}
