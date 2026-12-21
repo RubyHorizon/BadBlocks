@@ -41,7 +41,7 @@ final class Walker {
         }
         add(color("black"));
         for(String tint:List.of("pink","white","white","black","black","yellow","red"))add(color(tint));
-        for(int i=0;i<4;i++)add(color(switch(encounter.variant){case 1->"orange";case 2->"lime";case 3->"magenta";default->"yellow";}));
+        for(int i=0;i<4;i++)add(color(switch(encounter.variant){case 0,5->"black";case 1,7->"orange";case 2,8->"lime";case 3->"magenta";case 4->"pink";case 6->"red";default->"yellow";}));
         for(int i=0;i<4;i++)add(color(switch(encounter.variant){case 3,5->"black";case 4->"pink";case 6,9->"red";case 8->"lime";default->"white";}));
         move(target,"rush");
     }
@@ -59,6 +59,12 @@ final class Walker {
         part.setTransformationInterpolationDuration(2);parts.add(part);
     }
     void pose(int i,Quaternionf facing,double x,double y,double z,double w,double h,double d,double roll,double swing){
+        int kind=mob.encounter.variant;
+        if(kind!=1&&(i==19||i==20||i==14))return;
+        if(kind==3&&(i<=4&&i>0||i>=7&&i<=10))return;
+        if(kind==7&&i>=5&&i<=6||kind==7&&i>=11&&i<=12)y+=.56;
+        if(kind==5&&i>=17&&i<=18){y-=.14;h=.19;roll=0;}
+        if(kind==8&&i==15){y+=.48;x=0;h=.24;w=.23;}
         var part=parts.get(i);
         var q=new Quaternionf(facing).rotateZ((float)roll).rotateX((float)swing);
         int variant=mob.encounter.variant;
@@ -83,11 +89,17 @@ final class Walker {
         boolean walk=mob.getDeltaMovement().horizontalDistanceSqr()>.0001;
         double phase=tick*switch(mob.encounter.variant){case 3,6->1.38;case 5,9->.47;default->.88;},beat=Math.sin(phase),lift=Math.abs(beat);
         var face=new Quaternionf().rotateY((float)Math.atan2(delta.x,delta.z));
+        switch(mob.encounter.variant){
+            case 4 -> face.rotateY(tick*.35f);
+            case 6 -> face.rotateY(.45f* (float)beat);
+            case 5 -> face.rotateX(.18f);
+            case 9 -> face.rotateX(punch>0?.36f:0);
+        }
         double lean=beat*(tactic.equals("dance")?.34:walk?.19:.09),hop=.87+lift*(tactic.equals("dance")?.38:walk?.17:.06);
         pose(0,face,lean,hop,0,.91,.91,.91,-lean,0);
         for(int j=0;j<2;j++){
             int i=1+j*6,s=j*2-1;
-            double swing=s*beat,reach=punch>0&&s==1?.68:0;
+            double swing=s*beat,reach=punch>0&&(s==1||vicious())?(.38+.04*mob.encounter.variant)*Math.sin(punch*.65):0;
             pose(i,face,lean+s*.58,hop,.14+swing*.15+reach*.5,.135,.48,.14,s*.6,swing+reach);
             pose(i+1,face,lean+s*.73,hop-.16+swing*.18,.18+swing*.28+reach,.29,.29,.29,-lean,0);
             double knee=Math.max(0,swing)*.24;
@@ -132,11 +144,13 @@ final class Walker {
                 case 9 -> pose(21+k,face,lean+s*(.12+.22*r),hop+.57,0,.16,.34+r*.23,.18,s*.18,0);
                 case 1 -> pose(21+k,face,lean+side*(.56+.18*row),hop+.32+.12*row,0,.14,.48,.14,-side*(.8+beat*.25),0);
                 case 2 -> pose(21+k,face,lean+side*.48,hop-.36+row*.36,.3,.16,.18,.65,beat,.5*side*beat);
-                case 3 -> pose(21+k,face,lean+side*(.12+.22*row),hop+.57,0,.16,.34+row*.23,.18,side*.18,0);
+                case 5 -> pose(21+k,face,lean+side*(.1+.19*row),hop-.12,.56,.25,.12,.08,side*.24,0);
+                case 6 -> pose(21+k,face,side*.94,.88+row*.26,.56,.44,.12,.4,side*beat*.32,0);
                 default -> pose(21+k,face,lean+side*(.08+.15*row),hop-.07,.55,.18,.07,.07,side*(.25+row*.45),0);
             }
         }
         if(punch>0)punch--;
     }
+    boolean vicious(){return switch(mob.encounter.variant){case 2,6,9->true;default->false;};}
     void close(){mob.discard();parts.forEach(Entity::discard);}
 }
