@@ -60,7 +60,7 @@ final class BlockMob extends Zombie {
             var level=(ServerLevel)level();
             var attacker=source.getEntity();
             var tool=attacker instanceof ServerPlayer p?p.getMainHandItem():net.minecraft.world.item.ItemStack.EMPTY;
-            BadBlocks.LOG.debug("Living block defeated: {}",encounter.id);
+            if(Boolean.getBoolean("badblocks.audit"))BadBlocks.LOG.info("Living block defeated: {}",encounter.id);
             net.minecraft.world.level.block.Block.dropResources(encounter.original,level,blockPosition(),null,attacker,tool);
         }
         super.die(source);
