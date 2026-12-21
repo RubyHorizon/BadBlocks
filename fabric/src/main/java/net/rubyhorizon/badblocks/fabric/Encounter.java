@@ -21,6 +21,8 @@ final class Encounter {
     final String id;
     final BlockState original;
     boolean defeated;
+    String language="en_us";
+    final int variant=java.util.concurrent.ThreadLocalRandom.current().nextInt(4);
     final Config cfg;
     final Rules.Voice voice;
     final Rules.Mind mind=new Rules.Mind();
@@ -90,7 +92,7 @@ final class Encounter {
         var state=state();
         boolean suitable=p.isCreative()||p.hasCorrectToolForDrops(state)&&
             (p.getMainHandItem().getDestroySpeed(state)>1||!(state.is(BlockTags.MINEABLE_WITH_PICKAXE)||state.is(BlockTags.MINEABLE_WITH_AXE)||state.is(BlockTags.MINEABLE_WITH_SHOVEL)||state.is(BlockTags.MINEABLE_WITH_HOE)));
-        if(!suitable){speak("Щекотно! Подбери инструмент для этого блока.",now);return;}
+        if(!suitable){mind.hp=Math.max(0,mind.hp-1);return;}
         if(mind.hit(true,(int)p.getMainHandItem().getDestroySpeed(state)))yieldTo(p,now,"Ладно, победил! Я складываю лапки.");
         else speak("Ой! Ещё держусь. ♥ "+mind.hp,now);
     }
@@ -125,7 +127,7 @@ final class Encounter {
                 tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
                 tacticEnd=now+38;
             }
-            if(now>=thinkAt&&pending==null&&awaiting!=revision&&BadBlocks.game.sessions.get(target)==this&&near(p,cfg.maxDistance)&&cfg.ai.enabled){
+            if(false){
                 thinkAt=now+160;
                 BadBlocks.game.ask(this,p,"Бой продолжается, выбери новый трюк",null);
                 thinkAt=now+160;

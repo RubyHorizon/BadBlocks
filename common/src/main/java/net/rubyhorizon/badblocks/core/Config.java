@@ -9,8 +9,10 @@ public final class Config {
     public static final Gson JSON=new GsonBuilder().setPrettyPrinting().create();
     public boolean nsfw=true;
     public boolean enabled=true, visuals=true, persist=true;
+    public int chatRadius=30;
+    public boolean narrator=true;
     public List<String> excludedBlocks=new ArrayList<>(),excludedWorlds=new ArrayList<>();
-    public int chatRadius=16,permissionSeconds=30,conversationSeconds=60,maxDistance=6,maxActiveBlocks=256,maxHistory=6;
+    public int permissionSeconds=30,conversationSeconds=60,maxDistance=6,maxActiveBlocks=256,maxHistory=6;
     public int attackCooldownTicks=36,spitCooldownTicks=55,angerDecaySeconds=5,angerDecayAmount=2;
     public float spitDamage=1,attackDamage=3;
     public Map<String,Rules.Voice> voices=Rules.voices();

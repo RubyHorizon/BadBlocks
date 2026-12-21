@@ -42,7 +42,7 @@ public final class BlockMob extends PathfinderMob {
                 ||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_HOE);
             if(!level.mayInteract(p,encounter.pos)||!p.hasCorrectToolForDrops(state)
                     ||(needsTool&&p.getMainHandItem().getDestroySpeed(state)<=1)){
-                encounter.speak("Подбери подходящий инструмент!",level.getServer().getTickCount());return false;
+                amount=1;
             }
             encounter.last=level.getServer().getTickCount();
         }

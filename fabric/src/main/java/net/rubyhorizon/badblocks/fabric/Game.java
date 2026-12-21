@@ -22,6 +22,8 @@ public final class Game {
     final Map<UUID,Encounter> sessions=new HashMap<>();
     final Map<UUID,Mining> mining=new HashMap<>();
     final Map<UUID,Long> nextReply=new HashMap<>();
+    final List<Reputation.Event> reputation=new ArrayList<>();
+    final Path reputationFile;
     final Brain brain=new Brain();
     final MinecraftServer server;
     final Config cfg;
@@ -31,6 +33,12 @@ public final class Game {
     Game(MinecraftServer server,Config cfg) throws Exception {
         this.server=server;this.cfg=cfg;
         file=server.getWorldPath(LevelResource.ROOT).resolve("data/badblocks-v2.json");
+        reputationFile=server.getWorldPath(LevelResource.ROOT).resolve("data/badblocks-reputation.json");
+        if(cfg.persist&&Files.exists(reputationFile)){
+            var type=new com.google.gson.reflect.TypeToken<List<Reputation.Event>>(){}.getType();
+            List<Reputation.Event> loaded=Config.JSON.fromJson(Files.readString(reputationFile),type);
+            if(loaded!=null)reputation.addAll(loaded);
+        }
         if(cfg.persist&&Files.exists(file)){
             var obj=com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             obj.entrySet().stream().limit(10000).forEach(e->memory.put(e.getKey(),e.getValue().getAsInt()));
@@ -48,12 +56,14 @@ public final class Game {
         if(!cfg.persist)return;
         active.values().forEach(this::stash);
         var snapshot=new LinkedHashMap<>(memory);
+        var repSnapshot=List.copyOf(reputation);
         io.submit(()->{
             try{
                 Files.createDirectories(file.getParent());
                 Path tmp=Files.createTempFile(file.getParent(),"badblocks",".tmp");
                 Files.writeString(tmp,Config.JSON.toJson(snapshot));
                 Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
+                Files.writeString(reputationFile,Config.JSON.toJson(repSnapshot));
             }catch(Exception ex){BadBlocks.LOG.warn("Cannot save anger",ex);}
         });
     }
@@ -72,6 +82,15 @@ public final class Game {
         return !p.isCreative()&&!p.isSpectator()&&w.isLoaded(pos)&&!w.getBlockState(pos).isAir()&&
             cfg.applies(w.dimension().identifier().toString(),Encounter.name(w.getBlockState(pos)));
     }
+    public void broken(ServerPlayer p,BlockPos pos,net.minecraft.world.level.block.state.BlockState state){
+        if(p.isCreative()||p.isSpectator()||!cfg.applies(p.level().dimension().identifier().toString(),Encounter.name(state)))return;
+        var e=active.get(new Key(p.level(),pos));
+        int change=e!=null&&e.allowed(p,now())?1:0;
+        if(change==0)return;
+        reputation.add(new Reputation.Event(p.getUUID().toString(),p.level().dimension().identifier().toString(),
+            Encounter.name(state),pos.getX(),pos.getY(),pos.getZ(),change));
+        while(reputation.size()>10000)reputation.removeFirst();
+    }
     boolean access(ServerPlayer p,BlockPos pos){
         var w=p.level();
         return p.isAlive()&&p.isWithinBlockInteractionRange(pos,1)&&w.mayInteract(p,pos)
@@ -89,6 +108,9 @@ public final class Game {
     public boolean start(ServerPlayer p,BlockPos pos){
         cancel(p);
         if(!applies(p,pos)||!access(p,pos))return false;
+        String type=Encounter.name(p.level().getBlockState(pos));
+        double trust=Reputation.score(reputation,p.getUUID(),p.level().dimension().identifier().toString(),type,pos.getX(),pos.getY(),pos.getZ());
+        if(trust>=6&&!active.containsKey(new Key(p.level(),pos)))return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
@@ -96,6 +118,8 @@ public final class Game {
             if(active.size()>=cfg.maxActiveBlocks)forget(active.keySet().iterator().next());
             e=new Encounter(p.level(),pos,cfg);active.put(k,e);
             e.mind.change(memory.getOrDefault(key(e),0));
+            e.language=p.clientInformation().language();
+            e.mind.change((int)-Math.clamp(trust*2,-25,25));
         }
         UUID id=p.getUUID();
         var previous=sessions.put(id,e);
@@ -106,6 +130,7 @@ public final class Game {
         }
         if(previous!=null&&previous!=e)previous.permits.remove(id);
         e.last=now();e.target=id;
+        if(e.allowed(p,now()))return false;
         if(canMine(p,pos)){
             if(e.state().getDestroySpeed(e.world,pos)>=0||p.isCreative())return false;
             mining.put(id,new Mining(e,now()));
@@ -163,6 +188,7 @@ public final class Game {
         }
         if(!cfg.ai.enabled){respond(e,p,local);return;}
         var context=new HashMap<String,Object>();
+        context.put("language",e.language);
         context.put("chaos",e.chaos);context.put("maneuver",e.mind.hostile()?e.tactic:"idle");
         context.put("hp",e.mind.hp);context.put("distance",p.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.pos)) > 9?"далеко":"рядом");
         context.put("nsfw",cfg.nsfw);context.put("input",input);context.put("voice",e.voice.trait());context.put("wish",e.voice.hello());context.put("block",e.id);
