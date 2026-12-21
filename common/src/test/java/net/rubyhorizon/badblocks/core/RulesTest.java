@@ -34,6 +34,14 @@ class RulesTest {
         assertTrue(Rules.reply(Rules.DEFAULT,"Пожалуйста",1).allow_break());
         assertTrue(Rules.reply(Rules.DEFAULT,"Злись!",1).anger_delta()>0);
     }
+    @Test void combatActionsCannotGrantMining(){
+        for(String action:new String[]{"rush","orbit","feint","dance","flee","awaken","spit"}){
+            var parsed=Brain.parse(Config.JSON.toJson(new Rules.Answer("Рывок",88,action,true)));
+            assertEquals(action,parsed.intent());
+            assertFalse(parsed.allow_break());
+            assertEquals(15,parsed.anger_delta());
+        }
+    }
     @Test void rejectsInvalidOutput(){
         assertThrows(RuntimeException.class,()->Brain.parse("{}"));
         assertThrows(RuntimeException.class,()->Brain.parse("{\"message\":\"x\",\"anger_delta\":5,\"allow_break\":true,\"intent\":\"command\"}"));
