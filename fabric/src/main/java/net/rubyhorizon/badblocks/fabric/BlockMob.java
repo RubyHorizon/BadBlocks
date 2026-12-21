@@ -27,12 +27,19 @@ final class BlockMob extends Zombie {
         goalSelector.addGoal(2,new LookAtPlayerGoal(this,net.minecraft.world.entity.player.Player.class,8));
         goalSelector.addGoal(3,new RandomLookAroundGoal(this));
     }
+    @Override protected void updateInvisibilityStatus(){setInvisible(true);}
     @Override protected boolean isSunSensitive(){return false;}
     @Override public boolean shouldBeSaved(){return false;}
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount){
         if(encounter==null)return false;
         if(source.getEntity() instanceof ServerPlayer p){
-            if(!level.mayInteract(p,encounter.pos)||!p.hasCorrectToolForDrops(encounter.original)){
+            var state=encounter.original;
+            boolean needsTool=state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)
+                ||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)
+                ||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL)
+                ||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_HOE);
+            if(!level.mayInteract(p,encounter.pos)||!p.hasCorrectToolForDrops(state)
+                    ||(needsTool&&p.getMainHandItem().getDestroySpeed(state)<=1)){
                 encounter.speak("Подбери подходящий инструмент!",level.getServer().getTickCount());return false;
             }
             encounter.last=level.getServer().getTickCount();
@@ -53,6 +60,7 @@ final class BlockMob extends Zombie {
             var level=(ServerLevel)level();
             var attacker=source.getEntity();
             var tool=attacker instanceof ServerPlayer p?p.getMainHandItem():net.minecraft.world.item.ItemStack.EMPTY;
+            BadBlocks.LOG.debug("Living block defeated: {}",encounter.id);
             net.minecraft.world.level.block.Block.dropResources(encounter.original,level,blockPosition(),null,attacker,tool);
         }
         super.die(source);
