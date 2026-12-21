@@ -60,6 +60,8 @@ public final class BlockMob extends PathfinderMob {
         if(encounter==null||level().isClientSide()){super.die(source);return;}
         if(!isDeadOrDying()||!encounter.defeated){
             encounter.defeated=true;
+            if(source.getEntity() instanceof ServerPlayer p&&BadBlocks.game!=null)
+                BadBlocks.game.forced(p,encounter);
             var level=(ServerLevel)level();
             var attacker=source.getEntity();
             var tool=attacker instanceof ServerPlayer p?p.getMainHandItem():net.minecraft.world.item.ItemStack.EMPTY;

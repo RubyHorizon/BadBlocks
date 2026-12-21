@@ -58,6 +58,11 @@ final class Walker {
     void pose(int i,Quaternionf facing,double x,double y,double z,double w,double h,double d,double roll,double swing){
         var part=parts.get(i);
         var q=new Quaternionf(facing).rotateZ((float)roll).rotateX((float)swing);
+        int variant=mob.encounter.variant;
+        double sx=new double[]{1,1.22,.78,1.08}[variant],sy=new double[]{1,.84,1.22,.93}[variant];
+        x*=sx;y*=sy;w*=sx;h*=sy;
+        if(variant==2&&i==12)x+=.07;
+        if(variant==3&&i==14){y+=.12;z+=.12;}
         var size=new Vector3f((float)w,(float)h,(float)d);
         var offset=facing.transform(new Vector3f((float)x,(float)y,(float)z))
             .sub(q.transform(new Vector3f(size).mul(.5f)));

@@ -82,6 +82,11 @@ public final class Game {
         return !p.isCreative()&&!p.isSpectator()&&w.isLoaded(pos)&&!w.getBlockState(pos).isAir()&&
             cfg.applies(w.dimension().identifier().toString(),Encounter.name(w.getBlockState(pos)));
     }
+    void forced(ServerPlayer p,Encounter e){
+        reputation.add(new Reputation.Event(p.getUUID().toString(),e.world.dimension().identifier().toString(),
+            e.id,e.pos.getX(),e.pos.getY(),e.pos.getZ(),-2));
+        while(reputation.size()>10000)reputation.removeFirst();
+    }
     public void broken(ServerPlayer p,BlockPos pos,net.minecraft.world.level.block.state.BlockState state){
         if(p.isCreative()||p.isSpectator()||!cfg.applies(p.level().dimension().identifier().toString(),Encounter.name(state)))return;
         var e=active.get(new Key(p.level(),pos));
@@ -131,6 +136,7 @@ public final class Game {
         if(previous!=null&&previous!=e)previous.permits.remove(id);
         e.last=now();e.target=id;
         if(e.allowed(p,now()))return false;
+        e.highlight(now());
         if(canMine(p,pos)){
             if(e.state().getDestroySpeed(e.world,pos)>=0||p.isCreative())return false;
             mining.put(id,new Mining(e,now()));
@@ -171,7 +177,7 @@ public final class Game {
         if(nextReply.getOrDefault(p.getUUID(),0L)>now()){p.sendSystemMessage(Component.literal("Подожди полсекунды и повтори."));return;}
         until.put(p.getUUID(),now()+cfg.conversationSeconds*20L);
         nextReply.put(p.getUUID(),now()+10);
-        e.target=p.getUUID();e.last=now();
+        e.target=p.getUUID();e.last=now();e.highlight(now());
         e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
         e.remember("Игрок: "+s);
         ask(e,p,s,Rules.reply(e.voice,s,e.turns.merge(p.getUUID(),1,Integer::sum)));

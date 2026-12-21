@@ -32,6 +32,22 @@ final class Encounter {
     UUID target;
     Walker walker;
     Display.TextDisplay bubble;
+    Display.BlockDisplay outline;
+    long outlineUntil;
+    void highlight(long now){
+        outlineUntil=now+20L*cfg.conversationSeconds;
+        if(!cfg.visuals||walker!=null)return;
+        if(outline==null||outline.isRemoved()){
+            outline=new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY,world){
+                public boolean shouldBeSaved(){return false;}
+            };
+            outline.setBlockState(original);outline.setPos(pos.getX(),pos.getY(),pos.getZ());
+            outline.setTransformation(new com.mojang.math.Transformation(
+                new org.joml.Vector3f(-.003f),null,new org.joml.Vector3f(1.006f),null));
+            outline.setGlowingTag(true);world.addFreshEntity(outline);
+        }
+    }
+    void clearOutline(){if(outline!=null){outline.discard();outline=null;}}
     long last,expire,hitAt,attackAt,revision;
     Vec3 spit,aim;
     boolean forceSpit;
@@ -58,13 +74,13 @@ final class Encounter {
         while(history.size()>cfg.maxHistory)history.removeFirst();
     }
     void chat(Component line){
-        for(ServerPlayer p:world.players())if(p.position().distanceToSqr(Vec3.atCenterOf(pos))<=(double)cfg.chatRadius*cfg.chatRadius||p.getUUID().equals(target))p.sendSystemMessage(line);
+        for(ServerPlayer p:world.players())if(p.position().distanceToSqr(Vec3.atCenterOf(pos))<=30.0*30.0||p.getUUID().equals(target))p.sendSystemMessage(line);
     }
     void speak(String line,long now){
         if(!cfg.nsfw)line=Language.mask(line,true,List.of());
         remember("Блок: "+line);
         var color=mind.anger>=81?ChatFormatting.RED:mind.anger>=41?ChatFormatting.GOLD:ChatFormatting.AQUA;
-        chat(Component.literal("◆ ").append(state().getBlock().getName()).withStyle(color)
+        chat((cfg.narrator?Component.literal("◆ ").withStyle(s->s.withInsertion("badblocks:narrate")):Component.literal("◆ ")).append(state().getBlock().getName()).withStyle(color)
             .append(Component.literal("  "+line).withStyle(ChatFormatting.WHITE)));
         if(!cfg.visuals)return;
         if(bubble==null||bubble.isRemoved()){
@@ -100,6 +116,7 @@ final class Encounter {
         return world.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
     }
     void tick(long now){
+        if(outline!=null&&(now>=outlineUntil||walker!=null))clearOutline();
         if(bubble!=null&&now>=expire){bubble.discard();bubble=null;}
         permits.entrySet().removeIf(e->e.getValue()<=now||!near(world.getServer().getPlayerList().getPlayer(e.getKey()),cfg.maxDistance));
         var p=target==null?null:world.getServer().getPlayerList().getPlayer(target);
@@ -173,6 +190,6 @@ final class Encounter {
         if(bubble!=null)bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));
         spit=null;
     }
-    void close(){revision++;stopFight();if(bubble!=null)bubble.discard();}
+    void close(){clearOutline();revision++;stopFight();if(bubble!=null)bubble.discard();}
 }
 
