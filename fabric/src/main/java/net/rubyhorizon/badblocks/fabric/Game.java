@@ -134,7 +134,7 @@ public final class Game {
             until.put(id,now()+cfg.conversationSeconds*20L);
         }
         if(previous!=null&&previous!=e)previous.permits.remove(id);
-        e.last=now();e.target=id;
+        e.last=now();e.target=id;e.language=p.clientInformation().language();
         if(e.allowed(p,now()))return false;
         e.highlight(now());
         if(canMine(p,pos)){
@@ -149,8 +149,8 @@ public final class Game {
             e.turns.putIfAbsent(id,0);
             e.mind.change(first?4:13);
             if((first||now()>=e.thinkAt||e.mind.hostile())&&e.pending==null&&e.awaiting!=e.revision){
-                String line=first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":"Зачем опять бьёшь?!";
-                ask(e,p,first?"Первый удар":"Меня снова ударили",new Rules.Answer((cfg.nsfw?"Блядь! ":"")+line,0,"talk",false));
+                String line=DialogueLanguage.line(e.language,0,e.voice.hello());
+                ask(e,p,first?"Первый удар":"Меня снова ударили",new Rules.Answer(line,0,"talk",false));
             }
         }
         p.connection.send(new ClientboundBlockUpdatePacket(pos,e.state()));
@@ -177,7 +177,7 @@ public final class Game {
         if(nextReply.getOrDefault(p.getUUID(),0L)>now()){p.sendSystemMessage(Component.literal("Подожди полсекунды и повтори."));return;}
         until.put(p.getUUID(),now()+cfg.conversationSeconds*20L);
         nextReply.put(p.getUUID(),now()+10);
-        e.target=p.getUUID();e.last=now();e.highlight(now());
+        e.target=p.getUUID();e.last=now();e.language=p.clientInformation().language();e.highlight(now());
         e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
         e.remember("Игрок: "+s);
         ask(e,p,s,Rules.reply(e.voice,s,e.turns.merge(p.getUUID(),1,Integer::sum)));
@@ -220,7 +220,8 @@ public final class Game {
     }
     void respond(Encounter e,ServerPlayer p,Rules.Answer a){
         if(a==null)return;
-        if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break()){e.speak(e.voice.hello(),now());return;}
+        if(!cfg.ai.enabled&&a.allow_break())a=new Rules.Answer(DialogueLanguage.line(e.language,2,a.message()),a.anger_delta(),a.intent(),true);
+        if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break()){e.speak(DialogueLanguage.line(e.language,0,e.voice.hello()),now());return;}
         if(a.allow_break()&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
         else{
             e.mind.change(a.anger_delta());

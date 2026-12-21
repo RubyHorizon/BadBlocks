@@ -15,7 +15,7 @@ import static net.minecraft.commands.Commands.*;
 
 public final class BadBlocks implements ModInitializer {
     static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("BadBlocks");
-    public static Game game;
+    public static volatile Game game;
     public static void updateLocal(Config settings){
         if(game==null)return;
         game.cfg.nsfw=settings.nsfw;
