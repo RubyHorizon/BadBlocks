@@ -7,7 +7,7 @@ import java.util.*;
 
 public final class Config {
     public static final Gson JSON=new GsonBuilder().setPrettyPrinting().create();
-    public boolean nsfw=false;
+    public boolean nsfw=true;
     public boolean enabled=true, visuals=true, persist=true;
     public List<String> excludedBlocks=new ArrayList<>(),excludedWorlds=new ArrayList<>();
     public int chatRadius=16,permissionSeconds=30,conversationSeconds=60,maxDistance=6,maxActiveBlocks=256,maxHistory=6;

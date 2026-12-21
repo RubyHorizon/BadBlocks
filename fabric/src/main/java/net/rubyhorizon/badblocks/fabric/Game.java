@@ -112,13 +112,10 @@ public final class Game {
             e.hitAt=now()+8;
             boolean first=!e.turns.containsKey(id);
             e.turns.putIfAbsent(id,0);
-            e.revision++;
             e.mind.change(first?4:13);
-            if(first||e.mind.hostile()||e.mind.anger/20!=(e.mind.anger-13)/20)
-                e.speak(first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":cfg.nsfw&&e.mind.anger>=41?
-                    (e.mind.anger>=60?"Да отстань ты, блядь!":"Какого хрена ты долбишь?!"):e.mind.anger>=41?"Получай!":"Зачем опять бьёшь?!",now());
-            if(first){
-                ask(e,p,"Первый удар",null);
+            if(first||now()>=e.thinkAt||e.mind.hostile()){
+                String line=first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":"Зачем опять бьёшь?!";
+                ask(e,p,first?"Первый удар":"Меня снова ударили",new Rules.Answer((cfg.nsfw?"Блядь! ":"")+line,0,"talk",false));
             }
         }
         p.connection.send(new ClientboundBlockUpdatePacket(pos,e.state()));
@@ -152,8 +149,18 @@ public final class Game {
     }
     void ask(Encounter e,ServerPlayer p,String input,Rules.Answer local){
         long rev=++e.revision;
+        e.thinkAt=now()+100;
+        e.pending=null;
+        if(cfg.ai.enabled&&brain.cooling(p.getUUID())){
+            e.pending=()->{
+                if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance))ask(e,p,input,local);
+            };
+            return;
+        }
         if(!cfg.ai.enabled){respond(e,p,local);return;}
         var context=new HashMap<String,Object>();
+        context.put("chaos",e.chaos);context.put("maneuver",e.mind.hostile()?e.tactic:"idle");
+        context.put("hp",e.mind.hp);context.put("distance",p.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.pos)) > 9?"далеко":"рядом");
         context.put("nsfw",cfg.nsfw);context.put("input",input);context.put("voice",e.voice.trait());context.put("wish",e.voice.hello());context.put("block",e.id);
         context.put("anger",e.mind.anger);context.put("history",List.copyOf(e.history));
         var w=e.world;var pos=e.pos;var hand=p.getMainHandItem();
@@ -174,9 +181,20 @@ public final class Game {
     }
     void respond(Encounter e,ServerPlayer p,Rules.Answer a){
         if(a==null)return;
-        if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break())return;
+        if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break()){e.speak(e.voice.hello(),now());return;}
         if(a.allow_break()&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
-        else{e.mind.change(a.anger_delta());e.speak(a.message(),now());}
+        else{
+            e.mind.change(a.anger_delta());
+            switch(a.intent()){
+                case "calm" -> {e.mind.anger=Math.min(20,e.mind.anger);e.stopFight();}
+                case "spit" -> {e.mind.anger=Math.max(41,e.mind.anger);e.forceSpit=true;}
+                case "awaken","rush","orbit","dance","flee","feint" -> {
+                    e.mind.anger=Math.max(81,e.mind.anger);
+                    e.tactic=a.intent();e.tacticEnd=now()+70;
+                }
+            }
+            e.speak(a.message(),now());
+        }
     }
     void tick(){
         for(var entry:List.copyOf(mining.entrySet())){
@@ -191,6 +209,9 @@ public final class Game {
         for(var k:List.copyOf(active.keySet())){
             var e=active.get(k);
             if(!e.exists()||now()-e.last>6000){forget(k);continue;}
+            if(e.pending!=null&&!brain.cooling(e.target)){
+                var action=e.pending;e.pending=null;action.run();
+            }
             e.tick(now());
         }
         if(now()%10==0)for(var player:server.getPlayerList().getPlayers()){

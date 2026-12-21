@@ -30,7 +30,12 @@ final class Encounter {
     Display.TextDisplay bubble;
     long last,expire,hitAt,attackAt,revision;
     Vec3 spit,aim;
+    boolean forceSpit;
     int flight;
+    String tactic="rush";
+    long tacticEnd,thinkAt;
+    Runnable pending;
+    final String chaos=List.of("суд над инструментом","панический торг","рэп-баттл","культ соседнего блока","театр абсурда","дуэль чести","шантаж погодой","пророчество о дропе").get(java.util.concurrent.ThreadLocalRandom.current().nextInt(8));
     Encounter(ServerLevel w,BlockPos p,Config config){
         world=w;pos=p.immutable();cfg=config;id=name(state());
         voice=cfg.voices.getOrDefault(id,Rules.DEFAULT);
@@ -100,6 +105,15 @@ final class Encounter {
         }
         if(!mind.hostile()&&walker!=null)stopFight();
         if(mind.hostile()&&cfg.visuals){
+            if(now>=tacticEnd){
+                tactic=List.of("rush","orbit","feint","dance","rush").get(world.random.nextInt(5));
+                tacticEnd=now()+38;
+            }
+            if(now>=thinkAt&&pending==null&&BadBlocks.game.sessions.get(target)==this&&near(p,cfg.maxDistance)&&cfg.ai.enabled){
+                thinkAt=now+160;
+                BadBlocks.game.ask(this,p,"Бой продолжается, выбери новый трюк",null);
+                thinkAt=now+160;
+            }
             if(walker==null)walker=new Walker(world,pos,p,attacker->strike(attacker,world.getServer().getTickCount()));
             else if(now%2==0)walker.move(p);
             if(bubble!=null)bubble.setPos(walker.feet.add(0,1.78,0));
@@ -119,18 +133,19 @@ final class Encounter {
             }
         }
         if(now<attackAt||mind.anger<41||!clear(from,to,p))return;
-        if(mind.hostile()&&from.distanceToSqr(to)<6.25){
+        if(!forceSpit&&mind.hostile()&&from.distanceToSqr(to)<6.25){
             if(walker!=null)walker.punch=4;
             if(!p.isCreative())p.hurtServer(world,world.damageSources().generic(),cfg.attackDamage);
             world.playSound(null,from.x,from.y,from.z,SoundEvents.SLIME_ATTACK,SoundSource.BLOCKS,.5f,1.4f);
             attackAt=now+cfg.attackCooldownTicks;
         }else{
             world.playSound(null,from.x,from.y,from.z,SoundEvents.LAVA_POP,SoundSource.BLOCKS,1f,.72f);
-            spit=from;aim=to;flight=9;attackAt=now+Math.max(10,cfg.spitCooldownTicks);
+            forceSpit=false;spit=from;aim=to;flight=9;attackAt=now+Math.max(10,cfg.spitCooldownTicks);
         }
 
     }
     void stopFight(){
+        forceSpit=false;
         if(walker!=null){walker.close();walker=null;}
         if(bubble!=null)bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));
         spit=null;
