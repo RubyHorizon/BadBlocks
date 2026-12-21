@@ -17,11 +17,6 @@ public final class Config {
     public float spitDamage=1,attackDamage=3;
     public Map<String,Rules.Voice> voices=Rules.voices();
     public Ai ai=new Ai();
-    public VoiceInput voiceInput=new VoiceInput();
-    public static final class VoiceInput {
-        public boolean enabled=false,allowHttp=false;
-        public String apiUrl="",model="whisper-1",tokenEnv="BADBLOCKS_STT_TOKEN";
-    }
     public static final class Ai {
         public String apiUrl="",model="",token="",tokenEnv="BADBLOCKS_API_TOKEN";
         transient String localSecret;
@@ -52,7 +47,7 @@ public final class Config {
             Files.writeString(path,JSON.toJson(fresh));
         }
         Config c=JSON.fromJson(Files.readString(path),Config.class);
-        Objects.requireNonNull(c.ai);Objects.requireNonNull(c.voiceInput);
+        Objects.requireNonNull(c.ai);
         c.excludedBlocks=List.copyOf(c.excludedBlocks);
         c.excludedWorlds=List.copyOf(c.excludedWorlds);
         var merged=Rules.voices();merged.putAll(c.voices);c.voices=Map.copyOf(merged);

@@ -110,16 +110,6 @@ final class Encounter {
         speak(line,now);
         p.sendSystemMessage(Component.translatable("bb.granted").withStyle(s->s.withInsertion("bb:end")).withStyle(ChatFormatting.GREEN));
     }
-    void strike(ServerPlayer p,long now){
-        if(now<hitAt||!exists()||!near(p,14)||!mind.hostile()||!world.mayInteract(p,pos))return;
-        hitAt=now+8;last=now;target=p.getUUID();
-        var state=state();
-        boolean suitable=p.isCreative()||p.hasCorrectToolForDrops(state)&&
-            (p.getMainHandItem().getDestroySpeed(state)>1||!(state.is(BlockTags.MINEABLE_WITH_PICKAXE)||state.is(BlockTags.MINEABLE_WITH_AXE)||state.is(BlockTags.MINEABLE_WITH_SHOVEL)||state.is(BlockTags.MINEABLE_WITH_HOE)));
-        if(!suitable){mind.hp=Math.max(0,mind.hp-1);return;}
-        if(mind.hit(true,(int)p.getMainHandItem().getDestroySpeed(state)))yieldTo(p,now,"Ладно, победил! Я складываю лапки.");
-        else speak("Ой! Ещё держусь. ♥ "+mind.hp,now);
-    }
     boolean clear(Vec3 start,Vec3 end,ServerPlayer p){
         return world.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
     }
