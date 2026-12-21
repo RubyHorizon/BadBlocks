@@ -170,7 +170,7 @@ public final class Game {
         var previous=sessions.put(id,e);
         if(!e.allowed(p,now())){
             if(previous!=e||until.getOrDefault(id,0L)<=now())
-                p.sendSystemMessage(Component.translatable(cfg.ai.enabled?"bb.beginai":"bb.begin")
+                p.sendSystemMessage(Component.translatable(cfg.ai.enabled&&!type.equals("minecraft:bedrock")?"bb.beginai":"bb.begin")
                     .withStyle(style->style.withInsertion("bb:start:"+active.get(k).token)));
             until.put(id,now()+cfg.conversationSeconds*20L);
         }

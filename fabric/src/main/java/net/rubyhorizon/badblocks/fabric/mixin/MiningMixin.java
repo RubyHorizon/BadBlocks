@@ -11,9 +11,17 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 @Mixin(ServerPlayerGameMode.class)
 abstract class MiningMixin {
     @Shadow @Final protected ServerPlayer player;
+    @Unique private BlockPos badblocks$tap;
     @Inject(method="handleBlockBreakAction",at=@At("HEAD"),cancellable=true)
     private void badblocks$bedrock(BlockPos pos,Action action,Direction face,int limit,int seq,CallbackInfo ci){
-        if(action==Action.START_DESTROY_BLOCK&&pos.getY()<=limit&&BadBlocks.game!=null&&BadBlocks.game.tap(player,pos))ci.cancel();
+        if(action==Action.START_DESTROY_BLOCK){
+            badblocks$tap=null;
+            if(pos.getY()<=limit&&BadBlocks.game!=null&&BadBlocks.game.tap(player,pos)){
+                badblocks$tap=pos.immutable();ci.cancel();
+            }
+        }else if(pos.equals(badblocks$tap)&&(action==Action.ABORT_DESTROY_BLOCK||action==Action.STOP_DESTROY_BLOCK)){
+            badblocks$tap=null;ci.cancel();
+        }
     }
     @Unique private net.minecraft.world.level.block.state.BlockState badblocks$state;
     @Inject(method="destroyBlock",at=@At("HEAD"),cancellable=true)
