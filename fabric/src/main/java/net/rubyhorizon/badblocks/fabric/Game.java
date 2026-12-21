@@ -130,7 +130,8 @@ public final class Game {
         var previous=sessions.put(id,e);
         if(!e.allowed(p,now())){
             if(previous!=e||until.getOrDefault(id,0L)<=now())
-                p.sendSystemMessage(Component.literal("§b◆ Пиши в чат — ответ услышат рядом"+(cfg.ai.enabled?" и получит ИИ":"")+". §7Отправь ! для выхода."));
+                p.sendSystemMessage(Component.translatable(cfg.ai.enabled?"bb.beginai":"bb.begin")
+                    .withStyle(style->style.withInsertion("bb:start:"+active.get(k).token)));
             until.put(id,now()+cfg.conversationSeconds*20L);
         }
         if(previous!=null&&previous!=e)previous.permits.remove(id);
@@ -141,7 +142,7 @@ public final class Game {
             if(e.state().getDestroySpeed(e.world,pos)>=0||p.isCreative())return false;
             mining.put(id,new Mining(e,now()));
         }else if(e.allowed(p,now())){
-            p.sendOverlayMessage(Component.literal("Нужен инструмент подходящего уровня"));
+            p.sendOverlayMessage(Component.literal("⛏ ✗"));
         }else if(e.mind.hostile())e.strike(p,now());
         else if(now()>=e.hitAt){
             e.hitAt=now()+8;
@@ -162,19 +163,24 @@ public final class Game {
         Encounter e=sessions.get(id);
         if(e==null||until.getOrDefault(id,0L)<=now()||!e.near(p,cfg.maxDistance)||!e.exists()||e.allowed(p,now()))return false;
         if(text.strip().equals("!")){
-            until.remove(id);sessions.remove(id);VoiceAccess.sessions.remove(id);
-            p.sendSystemMessage(Component.literal("Общий чат включён"));
+            until.remove(id);sessions.remove(id);
+            p.sendSystemMessage(Component.translatable("bb.exit").withStyle(s->s.withInsertion("bb:end")));
         }else say(p,text);
         return true;
+    }
+    void spoken(ServerPlayer p,String input){
+        var e=sessions.get(p.getUUID());
+        if(e!=null&&until.getOrDefault(p.getUUID(),0L)>now()&&!e.allowed(p,now())&&input.startsWith(e.token+" "))
+            say(p,input.substring(e.token.length()+1));
     }
     void say(ServerPlayer p,String input){
         var e=sessions.get(p.getUUID());
         String s=input.replaceAll("[\\p{Cntrl}§]"," ").strip();
         if(e==null||!e.exists()||!e.near(p,cfg.maxDistance)||now()-e.last>cfg.conversationSeconds*20L){
-            p.sendSystemMessage(Component.literal("Ударь блок рядом, чтобы начать разговор."));return;
+            p.sendSystemMessage(Component.translatable("bb.none"));return;
         }
-        if(s.isEmpty()||s.length()>200){p.sendSystemMessage(Component.literal("Допустимо 1–200 символов."));return;}
-        if(nextReply.getOrDefault(p.getUUID(),0L)>now()){p.sendSystemMessage(Component.literal("Подожди полсекунды и повтори."));return;}
+        if(s.isEmpty()||s.length()>200){p.sendSystemMessage(Component.literal("1–200"));return;}
+        if(nextReply.getOrDefault(p.getUUID(),0L)>now()){p.sendSystemMessage(Component.literal("⏱ 0.5 s"));return;}
         until.put(p.getUUID(),now()+cfg.conversationSeconds*20L);
         nextReply.put(p.getUUID(),now()+10);
         e.target=p.getUUID();e.last=now();e.language=p.clientInformation().language();e.highlight(now());
@@ -251,10 +257,6 @@ public final class Game {
             e.tick(now());
         }
         if(now()%10==0)for(var player:server.getPlayerList().getPlayers()){
-            UUID uid=player.getUUID();
-            if(cfg.voiceInput.enabled&&until.getOrDefault(uid,0L)>now()&&sessions.containsKey(uid)&&!sessions.get(uid).allowed(player,now())&&sessions.get(uid).near(player,cfg.maxDistance))
-                VoiceAccess.sessions.put(uid,sessions.get(uid));
-            else VoiceAccess.sessions.remove(uid);
             var e=sessions.get(player.getUUID());
             if(e!=null&&(!e.near(player,cfg.maxDistance)||until.getOrDefault(player.getUUID(),0L)<=now())){
                 sessions.remove(player.getUUID());until.remove(player.getUUID());continue;
@@ -265,13 +267,13 @@ public final class Game {
     }
     void status(ServerPlayer p){
         var e=sessions.get(p.getUUID());
-        if(e==null){p.sendOverlayMessage(Component.literal("Нет активного разговора"));return;}
+        if(e==null){p.sendOverlayMessage(Component.translatable("bb.none"));return;}
         int n=e.mind.anger/10;
-        p.sendOverlayMessage(Component.literal(e.allowed(p,now())?"§a✓ Можно добывать":
-            "§6Злость §c"+"■".repeat(n)+"§8"+"■".repeat(10-n)+" §f"+e.mind.anger+"%"+(e.mind.hostile()?" §c♥ "+e.mind.hp:"")));
+        p.sendOverlayMessage(Component.literal(e.allowed(p,now())?"§a✓":
+            "§6⚡ §c"+"■".repeat(n)+"§8"+"■".repeat(10-n)+" §f"+e.mind.anger+"%"+(e.mind.hostile()?" §c♥ "+e.mind.hp:"")));
     }
     void close(){
-        VoiceAccess.sessions.clear();VoiceAccess.consent.clear();
+
         save();brain.close();io.close();active.values().forEach(Encounter::close);sessions.clear();
     }
 }

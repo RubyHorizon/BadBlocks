@@ -29,6 +29,7 @@ final class Encounter {
     final List<String> history=new ArrayList<>();
     final Map<UUID,Long> permits=new HashMap<>();
     final Map<UUID,Integer> turns=new HashMap<>();
+    final String token=UUID.randomUUID().toString();
     UUID target;
     Walker walker;
     Display.TextDisplay bubble;
@@ -86,7 +87,7 @@ final class Encounter {
         if(!cfg.nsfw)line=Language.mask(line,true,List.of());
         remember("Блок: "+line);
         var color=mind.anger>=81?ChatFormatting.RED:mind.anger>=41?ChatFormatting.GOLD:ChatFormatting.AQUA;
-        chat((cfg.narrator?Component.literal("◆ ").withStyle(s->s.withInsertion("badblocks:narrate")):Component.literal("◆ ")).append(state().getBlock().getName()).withStyle(color)
+        chat((cfg.narrator?Component.literal("◆ ").withStyle(s->s.withInsertion("badblocks:narrate:"+token)):Component.literal("◆ ")).append(state().getBlock().getName()).withStyle(color)
             .append(Component.literal("  "+line).withStyle(ChatFormatting.WHITE)));
         if(!cfg.visuals)return;
         if(bubble==null||bubble.isRemoved()){
@@ -106,7 +107,7 @@ final class Encounter {
     void yieldTo(ServerPlayer p,long now,String line){
         clearOutline();revision++;mind.calm();stopFight();permits.put(p.getUUID(),now+cfg.permissionSeconds*20L);
         speak(line,now);
-        p.sendSystemMessage(Component.literal("✓ Можно добывать. Ударь исходный блок ещё раз.").withStyle(ChatFormatting.GREEN));
+        p.sendSystemMessage(Component.translatable("bb.granted").withStyle(s->s.withInsertion("bb:end")).withStyle(ChatFormatting.GREEN));
     }
     void strike(ServerPlayer p,long now){
         if(now<hitAt||!exists()||!near(p,14)||!mind.hostile()||!world.mayInteract(p,pos))return;

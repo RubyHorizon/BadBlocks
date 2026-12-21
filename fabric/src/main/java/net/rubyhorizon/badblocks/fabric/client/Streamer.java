@@ -67,6 +67,7 @@ public final class Streamer implements ClientModInitializer {
         }
     }
     public static Component filter(Component original){
+        if(!options.visual&&original.getString().startsWith("▸ "))return Component.empty();
         if(!options.banWords&&!options.allProfanity)return original;
         String s=original.getString();
         if(!s.startsWith("◆ ")&&!s.startsWith("◇ ")&&!s.startsWith("▸ "))return original;

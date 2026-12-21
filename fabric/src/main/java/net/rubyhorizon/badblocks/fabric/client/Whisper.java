@@ -99,7 +99,7 @@ public final class Whisper {
                 mc.execute(()->{
                     last=text;
                     if(!preview&&Streamer.options.voice&&mc.getConnection()!=null&&id.equals(session)&&System.currentTimeMillis()<until&&!text.isBlank()&&text.length()<=200)
-                        mc.getConnection().sendCommand("bb "+text);
+                        mc.getConnection().sendCommand("badblocks spoken "+id+" "+text);
                 });
             }catch(Exception e){last="⚠ "+e.getClass().getSimpleName();}
         });

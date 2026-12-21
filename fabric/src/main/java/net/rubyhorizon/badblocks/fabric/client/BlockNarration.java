@@ -10,7 +10,7 @@ public final class BlockNarration {
     private static void windows(String text,int rate){
         try{
             var process=new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-WindowStyle","Hidden","-Command",
-                "$v=New-Object -ComObject SAPI.SpVoice;$v.Rate="+Math.clamp(rate,-5,5)+
+                "$v=New-Object -ComObject SAPI.SpVoice;$v.Volume="+Math.clamp(Streamer.options.volume,0,100)+";$v.Rate="+Math.clamp(rate,-5,5)+
                 ";$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::ReadLine()));$null=$v.Speak($t,16)")
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
             try(var out=process.outputWriter()){
@@ -21,19 +21,33 @@ public final class BlockNarration {
         }catch(Exception ex){System.getLogger("BadBlocks").log(System.Logger.Level.WARNING,"Speech unavailable");}
     }
     public static void speak(Component message){
-        if(!Streamer.options.narrate||!"badblocks:narrate".equals(message.getStyle().getInsertion()))return;
+        String tag=message.getStyle().getInsertion();
+        if(tag==null)return;
+        if(tag.startsWith("bb:start:")){
+            Whisper.session=tag.substring(9);Whisper.until=System.currentTimeMillis()+60000;return;
+        }
+        if(tag.equals("bb:end")){Whisper.until=0;Whisper.session="";return;}
+        if(!tag.startsWith("badblocks:narrate:"))return;
+        boolean mine=tag.equals("badblocks:narrate:"+Whisper.session);
+        if(mine)Whisper.until=System.currentTimeMillis()+60000;
+        if(!Streamer.options.narrate||Streamer.options.own&&!mine)return;
         try{
-            String line=Streamer.filter(message).getString();
+            String line=(Streamer.options.maskSpeech?Streamer.filter(message):message).getString();
             int split=line.indexOf("  ");
             if(split<0)return;
             String text=line.substring(split+2).strip();
+            preview(text);
+        }catch(Exception ignored){}
+    }
+    static void preview(String text){
+        try{
             if(System.getProperty("os.name").startsWith("Windows")){
                 int rate=Streamer.options.rate;speech.execute(()->windows(text,rate));return;
             }
             if(narrator==null)narrator=Narrator.getNarrator();
             if(narrator.active()){
 
-                narrator.say(text,false,1f);
+                narrator.say(text,false,Streamer.options.volume/100f);
             }
         }catch(Throwable ignored){}
     }
