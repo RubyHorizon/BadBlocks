@@ -47,7 +47,7 @@ public final class BadBlocks implements ModInitializer {
                 net.minecraft.world.entity.Display.class.getMethod("setTransformation",com.mojang.math.Transformation.class);
                 net.minecraft.world.entity.Display.TextDisplay.class.getMethod("setText",Component.class);
                 net.minecraft.world.entity.Interaction.class.getMethod("setWidth",float.class);
-                for(String name:java.util.List.of("Walker$1","Walker$2","Encounter$1"))
+                for(String name:java.util.List.of("BlockMob","Walker","Encounter$1"))
                     Class.forName(BadBlocks.class.getPackageName()+"."+name,false,getClass().getClassLoader());
                 LOG.info("Display and hitbox access OK");
             } catch(ReflectiveOperationException ex){throw new IllegalStateException(ex);}
