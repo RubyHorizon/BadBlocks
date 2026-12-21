@@ -55,7 +55,7 @@ public final class Config {
         Objects.requireNonNull(c.ai);Objects.requireNonNull(c.voiceInput);
         c.excludedBlocks=List.copyOf(c.excludedBlocks);
         c.excludedWorlds=List.copyOf(c.excludedWorlds);
-        c.voices=Map.copyOf(c.voices);
+        var merged=Rules.voices();merged.putAll(c.voices);c.voices=Map.copyOf(merged);
         for(var v:c.voices.values()) List.of(v.trait(),v.hello(),v.hint());
         if(c.maxHistory<0||c.maxHistory>20||c.maxActiveBlocks<1||c.maxActiveBlocks>2048||
            c.angerDecaySeconds<1||c.angerDecayAmount<0||c.chatRadius<1||c.maxDistance<1||

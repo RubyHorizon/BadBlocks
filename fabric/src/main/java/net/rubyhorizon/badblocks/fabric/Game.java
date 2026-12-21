@@ -115,7 +115,7 @@ public final class Game {
         if(!applies(p,pos)||!access(p,pos))return false;
         String type=Encounter.name(p.level().getBlockState(pos));
         double trust=Reputation.score(reputation,p.getUUID(),p.level().dimension().identifier().toString(),type,pos.getX(),pos.getY(),pos.getZ());
-        if(trust>=6)return false;
+        if(trust>=6&&p.hasCorrectToolForDrops(p.level().getBlockState(pos)))return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
@@ -135,7 +135,7 @@ public final class Game {
         }
         if(previous!=null&&previous!=e)previous.permits.remove(id);
         e.last=now();e.target=id;e.language=p.clientInformation().language();
-        if(e.allowed(p,now()))return false;
+        if(e.allowed(p,now())&&p.hasCorrectToolForDrops(e.state()))return false;
         e.highlight(now());
         if(canMine(p,pos)){
             if(e.state().getDestroySpeed(e.world,pos)>=0||p.isCreative())return false;
@@ -194,6 +194,7 @@ public final class Game {
         }
         if(!cfg.ai.enabled){respond(e,p,local);return;}
         var context=new HashMap<String,Object>();
+        context.put("reputation",Reputation.score(reputation,p.getUUID(),e.world.dimension().identifier().toString(),e.id,e.pos.getX(),e.pos.getY(),e.pos.getZ()));
         context.put("language",e.language);
         context.put("chaos",e.chaos);context.put("maneuver",e.mind.hostile()?e.tactic:"idle");
         context.put("hp",e.mind.hp);context.put("distance",p.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.pos)) > 9?"далеко":"рядом");
@@ -244,6 +245,7 @@ public final class Game {
             if(e.pending!=null&&!brain.cooling(e.target)){
                 var action=e.pending;e.pending=null;action.run();
             }
+            if(e.outline!=null&&!sessions.containsValue(e))e.clearOutline();
             e.tick(now());
         }
         if(now()%10==0)for(var player:server.getPlayerList().getPlayers()){

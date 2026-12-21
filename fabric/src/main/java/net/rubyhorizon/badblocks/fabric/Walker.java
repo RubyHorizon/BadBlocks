@@ -40,6 +40,7 @@ final class Walker {
         }
         add(color("black"));
         for(String tint:List.of("pink","white","white","black","black","yellow","red"))add(color(tint));
+        for(int i=0;i<4;i++)add(color(switch(encounter.variant){case 1->"orange";case 2->"lime";case 3->"magenta";default->"yellow";}));
         move(target,"rush");
     }
     static BlockState color(String c){
@@ -102,6 +103,16 @@ final class Walker {
         }
         pose(19,face,lean,hop+.55,0,.065,.25,.065,-lean,0);
         pose(20,new Quaternionf(face).rotateY(tick*1.14f),lean,hop+.7,0,.83,.07,.13,.17*beat,0);
+        for(int k=0;k<4;k++){
+            int side=k%2==0?1:-1;
+            double row=k/2;
+            switch(mob.encounter.variant){
+                case 1 -> pose(21+k,face,lean+side*(.56+.18*row),hop+.32+.12*row,0,.14,.48,.14,-side*(.8+beat*.25),0);
+                case 2 -> pose(21+k,face,lean+side*.48,hop-.36+row*.36,.3,.16,.18,.65,beat,.5*side*beat);
+                case 3 -> pose(21+k,face,lean+side*(.12+.22*row),hop+.57,0,.16,.34+row*.23,.18,side*.18,0);
+                default -> pose(21+k,face,lean+side*(.08+.15*row),hop-.07,.55,.18,.07,.07,side*(.25+row*.45),0);
+            }
+        }
         if(punch>0)punch--;
     }
     void close(){mob.discard();parts.forEach(Entity::discard);}

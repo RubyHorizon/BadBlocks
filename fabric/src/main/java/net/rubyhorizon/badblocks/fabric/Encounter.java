@@ -63,7 +63,7 @@ final class Encounter {
     }
     static String name(BlockState s){return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();}
     BlockState state(){return original;}
-    boolean exists(){return !defeated&&world.isLoaded(pos)&&(walker!=null?walker.mob.isAlive():name(state()).equals(id));}
+    boolean exists(){return !defeated&&world.isLoaded(pos)&&(walker!=null?walker.mob.isAlive():world.getBlockState(pos).equals(original));}
     boolean near(ServerPlayer p,int radius){
         return p!=null&&p.isAlive()&&!p.isCreative()&&!p.isSpectator()&&p.level()==world&&
             p.position().distanceToSqr(Vec3.atCenterOf(pos))<=radius*(double)radius;
@@ -90,7 +90,7 @@ final class Encounter {
             bubble.setBillboardConstraints(Display.BillboardConstraints.CENTER);
             bubble.setTransformation(new com.mojang.math.Transformation(null,null,new org.joml.Vector3f(.52f),null));
             bubble.setLineWidth(165);bubble.setBackgroundColor(0xB8201B30);
-            bubble.setFlags(Display.TextDisplay.FLAG_SHADOW);bubble.setViewRange(cfg.chatRadius/64f);
+            bubble.setFlags(Display.TextDisplay.FLAG_SHADOW);bubble.setViewRange(30f/64f);
             bubble.setPos(Vec3.atCenterOf(pos).add(0,.72,0));world.addFreshEntity(bubble);
         }
         bubble.setText(Component.literal("▸ "+line).withStyle(color));
@@ -98,7 +98,7 @@ final class Encounter {
         world.playSound(null,pos,SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.38f,1.5f-mind.anger*.009f);
     }
     void yieldTo(ServerPlayer p,long now,String line){
-        revision++;mind.calm();stopFight();permits.put(p.getUUID(),now+cfg.permissionSeconds*20L);
+        clearOutline();revision++;mind.calm();stopFight();permits.put(p.getUUID(),now+cfg.permissionSeconds*20L);
         speak(line,now);
         p.sendSystemMessage(Component.literal("✓ Можно добывать. Ударь исходный блок ещё раз.").withStyle(ChatFormatting.GREEN));
     }

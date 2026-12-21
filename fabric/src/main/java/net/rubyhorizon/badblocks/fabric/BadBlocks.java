@@ -104,7 +104,7 @@ public final class BadBlocks implements ModInitializer {
                 try{
                     Config settings=Config.load(PATH);
                     var next=new Game(c.getSource().getServer(),settings);
-                    if(game!=null){game.close();next.memory.putAll(game.memory);}
+                    if(game!=null){game.close();next.memory.putAll(game.memory);next.reputation.clear();next.reputation.addAll(game.reputation);}
                     game=next;c.getSource().sendSuccess(()->Component.literal("BadBlocks обновлён"),true);return 1;
                 }catch(Exception e){c.getSource().sendFailure(Component.literal("Проверь config/badblocks.json"));return 0;}
             })));
