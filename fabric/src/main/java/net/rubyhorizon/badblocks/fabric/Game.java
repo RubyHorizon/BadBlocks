@@ -65,7 +65,7 @@ public final class Game {
     }
     boolean applies(ServerPlayer p,BlockPos pos){
         var w=p.level();
-        return !p.isSpectator()&&w.isLoaded(pos)&&!w.getBlockState(pos).isAir()&&
+        return !p.isCreative()&&!p.isSpectator()&&w.isLoaded(pos)&&!w.getBlockState(pos).isAir()&&
             cfg.applies(w.dimension().identifier().toString(),Encounter.name(w.getBlockState(pos)));
     }
     boolean access(ServerPlayer p,BlockPos pos){
@@ -84,7 +84,7 @@ public final class Game {
     }
     public boolean start(ServerPlayer p,BlockPos pos){
         cancel(p);
-        if(!access(p,pos)||!applies(p,pos))return false;
+        if(!applies(p,pos)||!access(p,pos))return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
@@ -95,6 +95,11 @@ public final class Game {
         }
         UUID id=p.getUUID();
         var previous=sessions.put(id,e);
+        if(!e.allowed(p,now())){
+            if(previous!=e||until.getOrDefault(id,0L)<=now())
+                p.sendSystemMessage(Component.literal("§b◆ Пиши в чат — ответ услышат рядом"+(cfg.ai.enabled?" и получит ИИ":"")+". §7Отправь ! для выхода."));
+            until.put(id,now()+cfg.conversationSeconds*20L);
+        }
         if(previous!=null&&previous!=e)previous.permits.remove(id);
         e.last=now();e.target=id;
         if(canMine(p,pos)){
@@ -113,11 +118,21 @@ public final class Game {
                 e.speak(first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":cfg.nsfw&&e.mind.anger>=41?
                     (e.mind.anger>=60?"Да отстань ты, блядь!":"Какого хрена ты долбишь?!"):e.mind.anger>=41?"Получай!":"Зачем опять бьёшь?!",now());
             if(first){
-                p.sendSystemMessage(Component.literal("Ответь через /bb <текст> или /badblocks say <текст>"));
                 ask(e,p,"Первый удар",null);
             }
         }
         p.connection.send(new ClientboundBlockUpdatePacket(pos,e.state()));
+        return true;
+    }
+    final Map<UUID,Long> until=new HashMap<>();
+    boolean route(ServerPlayer p,String text){
+        UUID id=p.getUUID();
+        Encounter e=sessions.get(id);
+        if(e==null||until.getOrDefault(id,0L)<=now()||!e.near(p,cfg.maxDistance)||!e.exists()||e.allowed(p,now()))return false;
+        if(text.strip().equals("!")){
+            until.remove(id);sessions.remove(id);
+            p.sendSystemMessage(Component.literal("Общий чат включён"));
+        }else say(p,text);
         return true;
     }
     void say(ServerPlayer p,String input){
@@ -127,7 +142,8 @@ public final class Game {
             p.sendSystemMessage(Component.literal("Ударь блок рядом, чтобы начать разговор."));return;
         }
         if(s.isEmpty()||s.length()>200){p.sendSystemMessage(Component.literal("Допустимо 1–200 символов."));return;}
-        if(nextReply.getOrDefault(p.getUUID(),0L)>now())return;
+        if(nextReply.getOrDefault(p.getUUID(),0L)>now()){p.sendSystemMessage(Component.literal("Подожди полсекунды и повтори."));return;}
+        until.put(p.getUUID(),now()+cfg.conversationSeconds*20L);
         nextReply.put(p.getUUID(),now()+10);
         e.target=p.getUUID();e.last=now();
         e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
@@ -167,7 +183,7 @@ public final class Game {
             var p=server.getPlayerList().getPlayer(entry.getKey());
             var m=entry.getValue();var e=m.e;
             if(p==null){mining.remove(entry.getKey());continue;}
-            if(p.level()!=e.world||!e.exists()||!canMine(p,e.pos)){cancel(p);continue;}
+            if(p.isCreative()||p.level()!=e.world||!e.exists()||!canMine(p,e.pos)){cancel(p);continue;}
             int elapsed=(int)(now()-m.start);
             if(elapsed>=100){cancel(p);p.gameMode.destroyBlock(e.pos);}
             else if(elapsed%10==0)e.world.destroyBlockProgress(p.getId(),e.pos,elapsed/10);
@@ -179,6 +195,9 @@ public final class Game {
         }
         if(now()%10==0)for(var player:server.getPlayerList().getPlayers()){
             var e=sessions.get(player.getUUID());
+            if(e!=null&&(!e.near(player,cfg.maxDistance)||until.getOrDefault(player.getUUID(),0L)<=now())){
+                sessions.remove(player.getUUID());until.remove(player.getUUID());continue;
+            }
             if(e!=null&&e.near(player,12)&&now()-e.last<cfg.conversationSeconds*20L)status(player);
         }
         if(now()%1200==0){nextReply.values().removeIf(t->t<=now());save();}

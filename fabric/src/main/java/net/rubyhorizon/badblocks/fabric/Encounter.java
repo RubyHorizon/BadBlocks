@@ -39,7 +39,7 @@ final class Encounter {
     BlockState state(){return world.getBlockState(pos);}
     boolean exists(){return world.isLoaded(pos)&&name(state()).equals(id);}
     boolean near(ServerPlayer p,int radius){
-        return p!=null&&p.isAlive()&&!p.isSpectator()&&p.level()==world&&
+        return p!=null&&p.isAlive()&&!p.isCreative()&&!p.isSpectator()&&p.level()==world&&
             p.position().distanceToSqr(Vec3.atCenterOf(pos))<=radius*(double)radius;
     }
     boolean allowed(ServerPlayer p,long now){return permits.getOrDefault(p.getUUID(),-1L)>now;}
@@ -48,7 +48,7 @@ final class Encounter {
         while(history.size()>cfg.maxHistory)history.removeFirst();
     }
     void chat(Component line){
-        for(ServerPlayer p:world.players())if(near(p,cfg.chatRadius)||p.getUUID().equals(target))p.sendSystemMessage(line);
+        for(ServerPlayer p:world.players())if(p.position().distanceToSqr(Vec3.atCenterOf(pos))<=(double)cfg.chatRadius*cfg.chatRadius||p.getUUID().equals(target))p.sendSystemMessage(line);
     }
     void speak(String line,long now){
         if(!cfg.nsfw)line=Language.mask(line,true,List.of());
@@ -122,11 +122,13 @@ final class Encounter {
         if(mind.hostile()&&from.distanceToSqr(to)<6.25){
             if(walker!=null)walker.punch=4;
             if(!p.isCreative())p.hurtServer(world,world.damageSources().generic(),cfg.attackDamage);
+            world.playSound(null,from.x,from.y,from.z,SoundEvents.SLIME_ATTACK,SoundSource.BLOCKS,.5f,1.4f);
             attackAt=now+cfg.attackCooldownTicks;
         }else{
+            world.playSound(null,from.x,from.y,from.z,SoundEvents.LAVA_POP,SoundSource.BLOCKS,1f,.72f);
             spit=from;aim=to;flight=9;attackAt=now+Math.max(10,cfg.spitCooldownTicks);
         }
-        world.playSound(null,pos,SoundEvents.SLIME_ATTACK,SoundSource.BLOCKS,.5f,1.4f);
+
     }
     void stopFight(){
         if(walker!=null){walker.close();walker=null;}

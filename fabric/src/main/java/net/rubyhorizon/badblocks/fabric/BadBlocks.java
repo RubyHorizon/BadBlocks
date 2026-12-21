@@ -26,9 +26,11 @@ public final class BadBlocks implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(s->{if(game!=null)game.tick();});
         ServerPlayConnectionEvents.DISCONNECT.register((h,s)->{
             if(game==null)return;
-            game.cancel(h.player);game.sessions.remove(h.player.getUUID());
+            game.cancel(h.player);game.until.remove(h.player.getUUID());game.sessions.remove(h.player.getUUID());
             for(var e:game.active.values())e.permits.remove(h.player.getUUID());
         });
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE.register(
+            (message,sender,params)->game==null||!game.route(sender,message.signedContent()));
         CommandRegistrationCallback.EVENT.register((d,r,env)->commands(d));
         if(Boolean.getBoolean("badblocks.audit")){
             var d=new CommandDispatcher<CommandSourceStack>();commands(d);
