@@ -26,5 +26,7 @@
   "bb.ask": "Why do you need me?",
   "bb.deal": "Deal!",
   "bb.beginai": "◆ AI · Reply in chat. Exit with !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "PhD in Hoe-ology",
+  "bb.phd.desc": "Defend your thesis before bedrock and mine it with a diamond or netherite hoe."
 }

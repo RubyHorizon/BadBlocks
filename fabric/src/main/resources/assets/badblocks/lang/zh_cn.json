@@ -26,5 +26,7 @@
   "bb.ask": "你为什么需要我？",
   "bb.deal": "成交！",
   "bb.beginai": "◆ 人工智能和粗话 · 在聊天中回复。发送 ! 退出",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "锄头学博士",
+  "bb.phd.desc": "通过基岩主持的论文答辩，再用钻石锄或下界合金锄采集它。"
 }

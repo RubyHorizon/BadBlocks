@@ -26,5 +26,7 @@
   "bb.ask": "Wozu brauchst du mich?",
   "bb.deal": "Abgemacht!",
   "bb.beginai": "◆ KI · Antworte im Chat. Ende mit !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "Doktor der Hackologie",
+  "bb.phd.desc": "Verteidige deine Doktorarbeit vor dem Grundgestein und baue es mit einer Diamant- oder Netherithacke ab."
 }

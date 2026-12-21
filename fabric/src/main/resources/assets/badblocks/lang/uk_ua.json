@@ -26,5 +26,7 @@
   "bb.ask": "Навіщо я тобі?",
   "bb.deal": "Домовилися!",
   "bb.beginai": "◆ ШІ · Відповідай у чаті. Вихід — !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "Кандидат мотикознавчих наук",
+  "bb.phd.desc": "Захистіть дисертацію перед корінною породою та добудьте її алмазною або незеритовою мотикою."
 }

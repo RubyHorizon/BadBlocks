@@ -26,5 +26,7 @@
   "bb.ask": "¿Para qué me necesitas?",
   "bb.deal": "¡Trato hecho!",
   "bb.beginai": "◆ IA · Responde en el chat. Sal con !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "Doctorado en azadología",
+  "bb.phd.desc": "Defiende tu tesis ante la roca madre y extráela con una azada de diamante o de netherita."
 }

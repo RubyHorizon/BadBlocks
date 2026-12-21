@@ -26,5 +26,7 @@
   "bb.ask": "Pourquoi moi ?",
   "bb.deal": "D’accord !",
   "bb.beginai": "◆ IA · Réponds dans le chat. Quitte avec !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "Doctorat en houéologie",
+  "bb.phd.desc": "Soutenez votre thèse devant la bedrock et minez-la avec une houe en diamant ou en netherite."
 }

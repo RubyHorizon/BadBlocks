@@ -26,5 +26,7 @@
   "bb.ask": "Por que precisa de mim?",
   "bb.deal": "Combinado!",
   "bb.beginai": "◆ IA · Responda no chat. Saia com !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "Doutorado em enxadologia",
+  "bb.phd.desc": "Defenda sua tese diante da rocha-mãe e extraia-a com uma enxada de diamante ou netherita."
 }

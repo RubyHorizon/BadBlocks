@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:husbandry/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:bedrock"
+    },
+    "frame": "challenge",
+    "title": {
+      "translate": "bb.phd.title"
+    },
+    "description": {
+      "translate": "bb.phd.desc"
+    },
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "thesis": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

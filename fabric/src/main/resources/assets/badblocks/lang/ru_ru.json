@@ -26,5 +26,7 @@
   "bb.ask": "Зачем я тебе?",
   "bb.deal": "Договорились!",
   "bb.beginai": "◆ ИИ · Ответь в чате. Выход — !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "Кандидат мотыгических наук",
+  "bb.phd.desc": "Защитите диссертацию перед бедроком и добудьте его алмазной или незеритовой мотыгой."
 }

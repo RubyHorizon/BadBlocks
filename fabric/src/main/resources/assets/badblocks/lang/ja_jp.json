@@ -26,5 +26,7 @@
   "bb.ask": "何に使うの？",
   "bb.deal": "いいよ！",
   "bb.beginai": "◆ AIと暴言 · チャットで返信。! で終了",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "クワ学博士",
+  "bb.phd.desc": "岩盤の前で博士論文を弁護し、ダイヤモンドかネザライトのクワで岩盤を採掘する。"
 }

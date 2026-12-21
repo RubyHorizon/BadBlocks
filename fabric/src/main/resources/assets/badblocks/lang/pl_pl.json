@@ -26,5 +26,7 @@
   "bb.ask": "Po co ci jestem?",
   "bb.deal": "Zgoda!",
   "bb.beginai": "◆ SI · Odpowiedz na czacie. Wyjdź przez !",
-  "entity.badblocks.living_block": "BadBlocks"
+  "entity.badblocks.living_block": "BadBlocks",
+  "bb.phd.title": "Doktor motykologii",
+  "bb.phd.desc": "Obroń doktorat przed skałą macierzystą i wydobądź ją diamentową lub netherytową motyką."
 }
