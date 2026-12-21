@@ -120,6 +120,13 @@ public final class Game {
         var e=active.get(new Key(p.level(),pos));
         int change=e!=null&&e.allowed(p,now())?1:0;
         if(change==0)return;
+        if(e.bedrock){
+            if(!state.equals(e.original)||!hoe(p)||p.level().getBlockState(pos).is(state.getBlock()))return;
+            net.minecraft.world.level.block.Block.popResource(p.level(),pos,
+                new net.minecraft.world.item.ItemStack(state.getBlock().asItem()));
+            var challenge=server.getAdvancements().get(net.minecraft.resources.Identifier.parse("badblocks:hoe_phd"));
+            if(challenge!=null)p.getAdvancements().award(challenge,"thesis");
+        }
         reputation.add(new Reputation.Event(p.getUUID().toString(),p.level().dimension().identifier().toString(),
             Encounter.name(state),pos.getX(),pos.getY(),pos.getZ(),change));
         while(reputation.size()>10000)reputation.removeFirst();
