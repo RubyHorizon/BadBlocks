@@ -58,6 +58,23 @@ public final class Rules {
         red_mushroom_block brown_mushroom_block mushroom_stem|грибной шаман|Дождя давно не было. Наколдуешь?|дожд
         bamboo bamboo_block sugar_cane|акробат|Я ещё выше вырасту! Дай шанс.|шанс
         end_stone purpur_block|загадочный|Конец или начало?|начал
+        slime_block|желейный профессор|Сколько раз подпрыгнешь ради науки?|прыг
+        honey_block|липкий романтик|Обещай, что не бросишь меня на полпути.|обещ
+        quartz_block quartz_pillar|театрал|Произнеси монолог перед моим уходом.|монолог
+        terracotta white_terracotta orange_terracotta|гончар|Какой узор мне пойдёт?|узор
+        white_wool red_wool blue_wool|овечий бард|Бе-е-емоль или до мажор?|пес
+        obsidian|драматический аристократ|Я пережил три извержения. А ты?|уваж
+        soul_torch soul_lantern|потусторонний фонарщик|Кто погасил мою душу?|свет
+        sea_pickle conduit|подводный диджей|Включи мне океанский бас!|бас
+        dried_kelp_block kelp|морской бухгалтер|Где акт приёма водорослей?|акт
+        slime_block honey_block|желейный боксёр|Первый раунд ты проиграл ещё до начала!|раунд
+        target hay_block|спортсмен|Попади словом прямо в яблочко.|цель
+        tnt|нервный пиротехник|Только спокойно. Кто трогал мой фитиль?|спокой
+        gravel sand|каскадёр|У меня контракт на эффектное падение!|паден
+        copper_block exposed_copper weathered_copper oxidized_copper|стареющий робот|У меня патина или просто понедельник?|патин
+        pale_moss_block pale_moss_carpet|ночной детектив|Кто шуршал в лесу вчера?|лес
+        bone_block bone_meal|скелет-философ|Существую ли я без скелета?|существ
+        bookshelves|книжный сноб|Назови любимую главу.|глав
         """;
     public static Answer reply(Voice v,String input,int turns){
         String s=input.toLowerCase(Locale.ROOT);

@@ -40,8 +40,8 @@ public final class BlockMob extends PathfinderMob {
                 ||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)
                 ||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL)
                 ||state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_HOE);
-            if(!level.mayInteract(p,encounter.pos)||!p.hasCorrectToolForDrops(state)
-                    ||(needsTool&&p.getMainHandItem().getDestroySpeed(state)<=1)){
+            if(!level.mayInteract(p,encounter.pos))return false;
+            if(!p.hasCorrectToolForDrops(state)||(needsTool&&p.getMainHandItem().getDestroySpeed(state)<=1)){
                 amount=1;
             }
             encounter.last=level.getServer().getTickCount();

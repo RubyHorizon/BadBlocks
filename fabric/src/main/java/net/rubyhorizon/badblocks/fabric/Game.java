@@ -115,7 +115,7 @@ public final class Game {
         if(!applies(p,pos)||!access(p,pos))return false;
         String type=Encounter.name(p.level().getBlockState(pos));
         double trust=Reputation.score(reputation,p.getUUID(),p.level().dimension().identifier().toString(),type,pos.getX(),pos.getY(),pos.getZ());
-        if(trust>=6&&!active.containsKey(new Key(p.level(),pos)))return false;
+        if(trust>=6)return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
