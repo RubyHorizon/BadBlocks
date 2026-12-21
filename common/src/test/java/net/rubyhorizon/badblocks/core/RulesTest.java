@@ -10,7 +10,9 @@ class RulesTest {
     @Test void philosopherRequiresThreeDistinctReplies(){
         var t=new Philosophy();
         assertFalse(t.answer("да"));
+        assertFalse(t.answer("абракадабраабракадабра"));
         assertTrue(t.answer("Меня поддерживают мои друзья"));
+        assertTrue(t.line("ru_ru",1).contains("Близость"));
         assertFalse(t.answer("МЕНЯ поддерживают мои друзья!!!"));
         assertFalse(t.answer("Блядь, отстань уже от меня"));
         assertTrue(t.answer("Строю дом для нашей семьи"));
