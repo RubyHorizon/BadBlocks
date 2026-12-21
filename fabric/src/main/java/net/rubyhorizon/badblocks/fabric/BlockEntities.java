@@ -13,8 +13,9 @@ public final class BlockEntities {
     public static final EntityType<BlockMob> LIVING_BLOCK=Registry.register(BuiltInRegistries.ENTITY_TYPE,ID,
         EntityType.Builder.<BlockMob>of(BlockMob::new,MobCategory.MONSTER)
             .sized(.9f,1.5f).clientTrackingRange(10).build(KEY));
-    public static void initialize(){
+    static {
         FabricDefaultAttributeRegistry.register(LIVING_BLOCK,BlockMob.attributes());
     }
+    public static void initialize(){}
     private BlockEntities(){}
 }
