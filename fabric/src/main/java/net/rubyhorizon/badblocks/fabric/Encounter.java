@@ -35,6 +35,7 @@ final class Encounter {
     String tactic="rush";
     long tacticEnd,thinkAt;
     Runnable pending;
+    long awaiting=-1;
     final String chaos=List.of("суд над инструментом","панический торг","рэп-баттл","культ соседнего блока","театр абсурда","дуэль чести","шантаж погодой","пророчество о дропе").get(java.util.concurrent.ThreadLocalRandom.current().nextInt(8));
     Encounter(ServerLevel w,BlockPos p,Config config){
         world=w;pos=p.immutable();cfg=config;id=name(state());
@@ -110,7 +111,7 @@ final class Encounter {
                 tactic=List.of("rush","orbit","feint","dance","rush").get(world.getRandom().nextInt(5));
                 tacticEnd=now+38;
             }
-            if(now>=thinkAt&&pending==null&&BadBlocks.game.sessions.get(target)==this&&near(p,cfg.maxDistance)&&cfg.ai.enabled){
+            if(now>=thinkAt&&pending==null&&awaiting!=revision&&BadBlocks.game.sessions.get(target)==this&&near(p,cfg.maxDistance)&&cfg.ai.enabled){
                 thinkAt=now+160;
                 BadBlocks.game.ask(this,p,"Бой продолжается, выбери новый трюк",null);
                 thinkAt=now+160;

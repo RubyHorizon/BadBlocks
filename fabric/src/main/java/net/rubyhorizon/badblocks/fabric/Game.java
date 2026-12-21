@@ -60,7 +60,11 @@ public final class Game {
     public void forget(Key k){
         Encounter e=active.remove(k);
         if(e==null)return;
-        stash(e);e.close();sessions.values().removeIf(x->x==e);
+        stash(e);e.close();
+        sessions.entrySet().removeIf(entry->{
+            if(entry.getValue()!=e)return false;
+            until.remove(entry.getKey());return true;
+        });
         mining.values().removeIf(m->m.e==e);
     }
     boolean applies(ServerPlayer p,BlockPos pos){
@@ -113,7 +117,7 @@ public final class Game {
             boolean first=!e.turns.containsKey(id);
             e.turns.putIfAbsent(id,0);
             e.mind.change(first?4:13);
-            if(first||now()>=e.thinkAt||e.mind.hostile()){
+            if((first||now()>=e.thinkAt||e.mind.hostile())&&e.pending==null&&e.awaiting!=e.revision){
                 String line=first?e.voice.hello():e.mind.hostile()?"Всё! Я за тобой!":"Зачем опять бьёшь?!";
                 ask(e,p,first?"Первый удар":"Меня снова ударили",new Rules.Answer((cfg.nsfw?"Блядь! ":"")+line,0,"talk",false));
             }
@@ -175,8 +179,11 @@ public final class Game {
             .map(n->Encounter.name(w.getBlockState(n))).toList());
         context.put("nearby",w.getEntitiesOfClass(LivingEntity.class,new AABB(pos).inflate(5),x->x!=p)
             .stream().limit(8).map(x->BuiltInRegistries.ENTITY_TYPE.getKey(x.getType()).toString()).toList());
+        e.awaiting=rev;
         brain.ask(cfg.ai,p.getUUID(),context,local).thenAccept(reply->server.execute(()->{
-            if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance)&&e.exists())respond(e,p,reply);
+            if(e.awaiting==rev)e.awaiting=-1;
+            if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance)&&e.exists()
+                    &&until.getOrDefault(p.getUUID(),0L)>now())respond(e,p,reply);
         }));
     }
     void respond(Encounter e,ServerPlayer p,Rules.Answer a){
@@ -221,7 +228,7 @@ public final class Game {
             }
             if(e!=null&&e.near(player,12)&&now()-e.last<cfg.conversationSeconds*20L)status(player);
         }
-        if(now()%1200==0){nextReply.values().removeIf(t->t<=now());save();}
+        if(now()%1200==0){until.values().removeIf(t->t<=now());nextReply.values().removeIf(t->t<=now());save();}
     }
     void status(ServerPlayer p){
         var e=sessions.get(p.getUUID());
