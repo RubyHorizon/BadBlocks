@@ -32,22 +32,28 @@ final class Encounter {
     UUID target;
     Walker walker;
     Display.TextDisplay bubble;
-    Display.BlockDisplay outline;
+    List<Display.BlockDisplay> outline;
     long outlineUntil;
     void highlight(long now){
         outlineUntil=now+20L*cfg.conversationSeconds;
         if(!cfg.visuals||walker!=null)return;
-        if(outline==null||outline.isRemoved()){
-            outline=new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY,world){
+        if(outline!=null)return;
+        outline=new ArrayList<>();
+        for(int axis=0;axis<3;axis++)for(int a=0;a<2;a++)for(int b=0;b<2;b++){
+            var edge=new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY,world){
                 public boolean shouldBeSaved(){return false;}
             };
-            outline.setBlockState(original);outline.setPos(pos.getX(),pos.getY(),pos.getZ());
-            outline.setTransformation(new com.mojang.math.Transformation(
-                new org.joml.Vector3f(-.003f),null,new org.joml.Vector3f(1.006f),null));
-            outline.setGlowingTag(true);world.addFreshEntity(outline);
+            var offset=new org.joml.Vector3f(-.009f);
+            offset.setComponent((axis+1)%3,a-.009f);
+            offset.setComponent((axis+2)%3,b-.009f);
+            var size=new org.joml.Vector3f(.018f).setComponent(axis,1.018f);
+            edge.setBlockState(Walker.color("white"));
+            edge.setPos(pos.getX(),pos.getY(),pos.getZ());
+            edge.setTransformation(new com.mojang.math.Transformation(offset,null,size,null));
+            edge.setGlowingTag(true);world.addFreshEntity(edge);outline.add(edge);
         }
     }
-    void clearOutline(){if(outline!=null){outline.discard();outline=null;}}
+    void clearOutline(){if(outline!=null){outline.forEach(Entity::discard);outline=null;}}
     long last,expire,hitAt,attackAt,revision;
     Vec3 spit,aim;
     boolean forceSpit;
