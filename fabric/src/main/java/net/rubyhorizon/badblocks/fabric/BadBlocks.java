@@ -24,6 +24,7 @@ public final class BadBlocks implements ModInitializer {
     }
     public static final java.nio.file.Path PATH=FabricLoader.getInstance().getConfigDir().resolve("badblocks.json");
     public void onInitialize(){
+        BlockEntities.initialize();
         ServerLifecycleEvents.SERVER_STARTED.register(s->{
             try{game=new Game(s,Config.load(PATH));LOG.info("BadBlocks ready");}
             catch(Exception e){LOG.error("Cannot initialize BadBlocks: {}",e.getClass().getSimpleName());}

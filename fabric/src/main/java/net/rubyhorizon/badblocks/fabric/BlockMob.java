@@ -1,7 +1,7 @@
 package net.rubyhorizon.badblocks.fabric;
 
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.damagesource.DamageSource;
@@ -9,13 +9,14 @@ import net.minecraft.server.level.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** A vanilla pathfinding mob. Dialogue controls its target, goals control movement. */
-final class BlockMob extends Zombie {
-    final Encounter encounter;
-    BlockMob(ServerLevel level,Encounter encounter){
-        super(EntityTypes.ZOMBIE,level);
+final class BlockMob extends PathfinderMob {
+    Encounter encounter;
+    BlockMob(EntityType<? extends PathfinderMob> type,Level level){
+        super(type,level);
+    }
+    void initialize(Encounter encounter){
         this.encounter=encounter;
-        setBaby(false);setInvisible(true);setSilent(true);setPersistenceRequired();
-        setCanPickUpLoot(false);
+        setSilent(true);setPersistenceRequired();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(20);
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(.25);
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(encounter.cfg.attackDamage);
@@ -27,8 +28,9 @@ final class BlockMob extends Zombie {
         goalSelector.addGoal(2,new LookAtPlayerGoal(this,net.minecraft.world.entity.player.Player.class,8));
         goalSelector.addGoal(3,new RandomLookAroundGoal(this));
     }
-    @Override protected void updateInvisibilityStatus(){setInvisible(true);}
-    @Override protected boolean isSunSensitive(){return false;}
+    static net.minecraft.world.entity.ai.attributes.AttributeSupplier.Builder attributes(){
+        return createMobAttributes().add(Attributes.ATTACK_DAMAGE,3);
+    }
     @Override public boolean shouldBeSaved(){return false;}
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float amount){
         if(encounter==null)return false;

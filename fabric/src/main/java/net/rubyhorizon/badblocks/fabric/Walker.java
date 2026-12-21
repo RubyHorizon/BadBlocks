@@ -23,7 +23,8 @@ final class Walker {
     int tick,punch;
     Walker(ServerLevel world,BlockPos origin,ServerPlayer target,Encounter encounter){
         level=world;
-        mob=new BlockMob(world,encounter);
+        mob=new BlockMob(BlockEntities.LIVING_BLOCK,world);
+        mob.initialize(encounter);
         feet=Vec3.atBottomCenterOf(origin);
         for(Direction dir:Direction.Plane.HORIZONTAL){
             Vec3 v=Vec3.atBottomCenterOf(origin.relative(dir));
