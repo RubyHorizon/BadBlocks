@@ -7,6 +7,27 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RulesTest {
+    @Test void philosopherRequiresThreeDistinctReplies(){
+        var t=new Philosophy();
+        assertFalse(t.answer("да"));
+        assertTrue(t.answer("Меня поддерживают мои друзья"));
+        assertFalse(t.answer("МЕНЯ поддерживают мои друзья!!!"));
+        assertFalse(t.answer("Блядь, отстань уже от меня"));
+        assertTrue(t.answer("Строю дом для нашей семьи"));
+        assertTrue(t.answer("Посажу новый лес для тех кто будет после меня"));
+        assertEquals(3,t.progress());
+        assertFalse(t.answer("Ещё одна случайная фраза"));
+    }
+    @Test void stablePersonalities(){
+        var styles=new HashSet<Disposition>();
+        for(int i=0;i<100;i++){
+            var style=Disposition.at("minecraft:stone",i,"w");
+            assertEquals(style,Disposition.at("minecraft:stone",i,"w"));
+            styles.add(style);
+            assertFalse(Disposition.at("minecraft:bedrock",i,"w").coarse());
+        }
+        assertEquals(10,styles.size());
+    }
     @Test void trustUsesOneTierPerEvent(){
         var id=UUID.randomUUID();
         var events=List.of(new Reputation.Event(id.toString(),"w","stone",0,0,0,1));
