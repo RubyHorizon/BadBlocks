@@ -15,6 +15,19 @@ A Fabric survival mod where the block gets a say. Finish mining a block and it c
 
 This repository currently ships Fabric. There is no Forge or Bukkit build.
 
+### Dedicated Linux servers
+
+Use the same BadBlocks JAR on every platform. Install it with Fabric API in the server's own `mods/` directory. From the directory containing the Fabric launcher, start the server as the account that owns its world files. Adjust the launcher filename and memory budget as needed.
+
+```sh
+java -version
+java -Xmx4G -jar fabric-server-launch.jar nogui
+```
+
+Review the Minecraft EULA on first launch. The server requires acceptance before it can create a world. Keep the working directory consistent across restarts. Allow the server account to write `config/` and the world's `data/` directory. Persist both configuration and world files on container hosts. Look for `BadBlocks ready` after world startup.
+
+The server needs no microphone, sound device, Whisper runtime, speech model or desktop session. If using a provider, configure it on the server and make its token available to the service account. A system service does not automatically inherit variables from an interactive shell.
+
 ## Playing
 
 - In survival, finish a normal mining attempt. The block stays in place and the outline marks your conversation partner. Creative bypasses negotiations.
@@ -67,9 +80,19 @@ Open **Options → BadBlocks → Censorship** to change the filters and save a c
 
 ## Voice and accessibility
 
-Under **Voice input**, enable recognition and select the game language, automatic detection or a specific language. On Windows x64 the client downloads and verifies whisper.cpp and a multilingual model on first use. Tiny Q5 is approximately 32 MB and Base approximately 148 MB. Files are cached under `whisper/`. Use the microphone test, then speak through Simple Voice Chat during a dialogue. Whisper mode in Simple Voice Chat is ignored.
+Under **Voice input**, enable recognition and select the game language, automatic detection or a specific language. The client downloads and verifies the engine and a multilingual model on first use. Tiny Q5 is approximately 32 MB and Base approximately 148 MB. Files are cached under `whisper/`. Use the microphone test, then speak through Simple Voice Chat during a dialogue. Whisper mode in Simple Voice Chat is ignored. For short phrases or strong accents, choose a specific language.
 
-Recognition runs locally. Voice chat still transmits audio according to its own settings. The transcript is sent to the game server and shared like a typed reply. **Block narration** has its own enable switch, volume, own-dialogue filter and preview. Windows speech supports rate adjustment. Other platforms use Minecraft's speech engine where available.
+Recognition runs locally. Voice chat still transmits audio according to its own settings. The transcript is sent to the game server and shared like a typed reply. **Block narration** has its own enable switch, rate, volume, own-dialogue filter and preview.
+
+| Client | Recognition | Narration |
+| --- | --- | --- |
+| Windows x64 | whisper.cpp CLI | Windows SAPI |
+| Linux x64 and ARM64 with glibc | Whisper JNI | eSpeak NG or eSpeak |
+| macOS Intel and Apple Silicon | Whisper JNI | System voice via `say` |
+
+On Linux and macOS the optional client worker runs in a separate process using Minecraft's Java installation. The mod downloads [Whisper JNI 1.7.1](https://repo.maven.apache.org/maven2/io/github/givimad/whisper-jni/1.7.1/) and verifies its SHA-256 digest. If the system speaker is unavailable, the client tries Minecraft's narrator. Fallback voices may ignore rate adjustments.
+
+Debian and Ubuntu **clients** need `libgomp1` for recognition and `espeak-ng` for adjustable speech. If the menu reports `libgomp.so.1`, install the missing package and toggle voice input off and back on. Dedicated servers need neither package.
 
 The interface supports English, Russian, Ukrainian, German, French, Spanish, Polish, Brazilian Portuguese, Simplified Chinese and Japanese. AI replies use the speaker's game locale. Bystanders see the original reply.
 
@@ -119,6 +142,6 @@ Use JDK 25. On Windows run the following from the repository root.
 .\gradlew.bat :fabric:runServer
 ```
 
-On other platforms use Gradle 9.9.4 with the same tasks if a shell wrapper is unavailable. The build runs common tests and produces the mod in `fabric/build/libs/`. The `common` project contains dialogue, provider and reputation logic. The `fabric` project handles game events, entities, rendering, settings and optional voice integration.
+On Linux and macOS use `./gradlew clean build`, `./gradlew :fabric:runClient` or `./gradlew :fabric:runServer`. The build runs common tests and produces the mod in `fabric/build/libs/`. The `common` project contains dialogue, provider and reputation logic. The `fabric` project handles game events, entities, rendering, settings and optional voice integration.
 
 Developed by **RubyHorizonTeam**, **Shershnyaga_**, **GAZZETTE_** and **Leni_Iva**. [Source and issues](https://github.com/RubyHorizon/BadBlocks)
