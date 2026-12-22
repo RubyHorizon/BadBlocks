@@ -6,6 +6,8 @@ A Fabric survival mod where the block gets a say. Finish mining a block and it c
 
 **Minecraft Java 26.4.1 · Fabric Loader 0.20.1+ · Fabric API · Java 25**
 
+**[Open the BadBlocks Wiki](docs/wiki/README.md)** · [Player guide](docs/wiki/Conversations.md) · [Server settings](docs/wiki/Configuration.md) · [Troubleshooting](docs/wiki/Help.md)
+
 ## Installation
 
 1. Back up your world. Install Fabric Loader for Minecraft 26.4.1.
