@@ -2,9 +2,9 @@
   "bb.general": "General",
   "bb.voice": "Voice input",
   "bb.speech": "Block narration",
-  "bb.stream": "Streamer mode",
+  "bb.stream": "Censorship",
   "bb.visual": "Visual effects",
-  "bb.ai": "AI and profanity",
+  "bb.ai": "AI",
   "bb.model": "Model",
   "bb.language": "Language",
   "bb.game": "Game language",
@@ -14,8 +14,8 @@
   "bb.volume": "Volume",
   "bb.own": "Only my conversations",
   "bb.test": "Voice test",
-  "bb.ban": "Blocked words",
-  "bb.all": "All profanity",
+  "bb.ban": "Streamer mode",
+  "bb.all": "Censorship",
   "bb.mask": "Filter speech",
   "bb.save": "Save",
   "bb.bubble": "Speech bubbles",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ AI · Reply in chat. Exit with !",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "PhD in Hoe-ology",
-  "bb.phd.desc": "Defend your thesis before bedrock and mine it with a diamond or netherite hoe."
+  "bb.phd.desc": "Defend your thesis before bedrock and mine it with a diamond or netherite hoe.",
+  "bb.single": "Available only in single-player worlds",
+  "bb.rep": "Reputation with %s changed by %s"
 }

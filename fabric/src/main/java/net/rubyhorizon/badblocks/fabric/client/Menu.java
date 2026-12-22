@@ -30,8 +30,10 @@ public final class Menu extends Screen {
             case 0 -> {
                 for(int i:new int[]{6,1,2,3,5,4}){
                     int j=i;
-                    var b=row(pages[i],"",()->{if(j==5)Minecraft.getInstance().gui.setScreen(new Settings());else open(this,j);});
-                    if(j==5)b.active=Minecraft.getInstance().getSingleplayerServer()!=null;
+                    var b=row(pages[i],"",()->{if(j==5)Minecraft.getInstance().gui.setScreen(new Settings(this));else open(this,j);});
+                    if(j==5&&!Settings.available()){
+                        b.active=false;b.setTooltip(Tooltip.create(tr("single")));
+                    }
                     if(j==1)b.active=Whisper.installed();
                 }
             }

@@ -79,7 +79,7 @@ public final class Streamer implements ClientModInitializer {
         if(!options.banWords&&!options.allProfanity)return original;
         String s=original.getString();
         if(!s.startsWith("◆ ")&&!s.startsWith("◇ ")&&!s.startsWith("▸ "))return original;
-        String out=Language.mask(s,options.allProfanity,options.banWords?options.banned:List.of());
+        String out=Language.mask(s,options.allProfanity,(options.allProfanity||options.banWords)?options.banned:List.of());
         return out.equals(s)?original:Component.literal(out).setStyle(original.getStyle());
     }
 }

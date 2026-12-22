@@ -2,9 +2,9 @@
   "bb.general": "Geral",
   "bb.voice": "Entrada de voz",
   "bb.speech": "Narração",
-  "bb.stream": "Modo streamer",
+  "bb.stream": "Censura",
   "bb.visual": "Efeitos visuais",
-  "bb.ai": "IA e palavrões",
+  "bb.ai": "IA",
   "bb.model": "Modelo",
   "bb.language": "Idioma",
   "bb.game": "Idioma do jogo",
@@ -14,8 +14,8 @@
   "bb.volume": "Volume",
   "bb.own": "Só minhas conversas",
   "bb.test": "Testar voz",
-  "bb.ban": "Palavras proibidas",
-  "bb.all": "Todos os palavrões",
+  "bb.ban": "Modo streamer",
+  "bb.all": "Censura",
   "bb.mask": "Filtrar voz",
   "bb.save": "Salvar",
   "bb.bubble": "Balões",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ IA · Responda no chat. Saia com !",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "Doutorado em enxadologia",
-  "bb.phd.desc": "Defenda sua tese diante da rocha-mãe e extraia-a com uma enxada de diamante ou netherita."
+  "bb.phd.desc": "Defenda sua tese diante da rocha-mãe e extraia-a com uma enxada de diamante ou netherita.",
+  "bb.single": "Disponível apenas em mundos individuais",
+  "bb.rep": "Reputação com %s alterada em %s"
 }

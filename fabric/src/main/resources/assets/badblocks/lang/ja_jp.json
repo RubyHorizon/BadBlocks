@@ -2,9 +2,9 @@
   "bb.general": "一般",
   "bb.voice": "音声入力",
   "bb.speech": "読み上げ",
-  "bb.stream": "配信モード",
+  "bb.stream": "伏せ字",
   "bb.visual": "視覚効果",
-  "bb.ai": "AIと暴言",
+  "bb.ai": "AI",
   "bb.model": "モデル",
   "bb.language": "言語",
   "bb.game": "ゲームの言語",
@@ -14,8 +14,8 @@
   "bb.volume": "音量",
   "bb.own": "自分の会話のみ",
   "bb.test": "音声テスト",
-  "bb.ban": "禁止語",
-  "bb.all": "すべての暴言",
+  "bb.ban": "配信者モード",
+  "bb.all": "伏せ字",
   "bb.mask": "音声フィルター",
   "bb.save": "保存",
   "bb.bubble": "吹き出し",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ AIと暴言 · チャットで返信。! で終了",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "クワ学博士",
-  "bb.phd.desc": "岩盤の前で博士論文を弁護し、ダイヤモンドかネザライトのクワで岩盤を採掘する。"
+  "bb.phd.desc": "岩盤の前で博士論文を弁護し、ダイヤモンドかネザライトのクワで岩盤を採掘する。",
+  "bb.single": "シングルプレイ限定",
+  "bb.rep": "%s からの評判が %s 変化しました"
 }

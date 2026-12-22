@@ -110,7 +110,12 @@ public final class Game {
             if(ally.walker.spawned)leader.friends.add(ally);else ally.close();
         }
     }
+    void notifyReputation(ServerPlayer p,Encounter e,int delta){
+        p.sendSystemMessage(Component.translatable("bb.rep",e.original.getBlock().getName(),delta>0?"+"+delta:""+delta)
+            .withStyle(delta>0?net.minecraft.ChatFormatting.GREEN:net.minecraft.ChatFormatting.RED));
+    }
     void forced(ServerPlayer p,Encounter e){
+        notifyReputation(p,e,-2);
         reputation.add(new Reputation.Event(p.getUUID().toString(),e.world.dimension().identifier().toString(),
             e.id,e.pos.getX(),e.pos.getY(),e.pos.getZ(),-2));
         while(reputation.size()>10000)reputation.removeFirst();
@@ -127,6 +132,7 @@ public final class Game {
             var challenge=server.getAdvancements().get(net.minecraft.resources.Identifier.parse("badblocks:hoe_phd"));
             if(challenge!=null)p.getAdvancements().award(challenge,"thesis");
         }
+        notifyReputation(p,e,change);
         reputation.add(new Reputation.Event(p.getUUID().toString(),p.level().dimension().identifier().toString(),
             Encounter.name(state),pos.getX(),pos.getY(),pos.getZ(),change));
         while(reputation.size()>10000)reputation.removeFirst();

@@ -2,9 +2,9 @@
   "bb.general": "General",
   "bb.voice": "Entrada de voz",
   "bb.speech": "Narración",
-  "bb.stream": "Modo streamer",
+  "bb.stream": "Censura",
   "bb.visual": "Efectos visuales",
-  "bb.ai": "IA y palabrotas",
+  "bb.ai": "IA",
   "bb.model": "Modelo",
   "bb.language": "Idioma",
   "bb.game": "Idioma del juego",
@@ -14,8 +14,8 @@
   "bb.volume": "Volumen",
   "bb.own": "Solo mis diálogos",
   "bb.test": "Probar voz",
-  "bb.ban": "Palabras prohibidas",
-  "bb.all": "Todas las palabrotas",
+  "bb.ban": "Modo streamer",
+  "bb.all": "Censura",
   "bb.mask": "Filtrar voz",
   "bb.save": "Guardar",
   "bb.bubble": "Bocadillos",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ IA · Responde en el chat. Sal con !",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "Doctorado en azadología",
-  "bb.phd.desc": "Defiende tu tesis ante la roca madre y extráela con una azada de diamante o de netherita."
+  "bb.phd.desc": "Defiende tu tesis ante la roca madre y extráela con una azada de diamante o de netherita.",
+  "bb.single": "Solo en mundos de un jugador",
+  "bb.rep": "Cambio de reputación con %s de %s"
 }

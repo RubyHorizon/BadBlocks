@@ -34,7 +34,7 @@ public final class Brain implements AutoCloseable {
             int timeout=Math.clamp(a.timeoutSeconds,2,45);
             var req=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(timeout)).header("Content-Type","application/json");
             if(a.messages)req.header("anthropic-version","2023-06-01");
-            String key=a.messages?a.localSecret:Objects.requireNonNullElse(System.getenv(a.tokenEnv),a.token);
+            String key=a.messages?a.localSecret:(a.tokenEnv.isBlank()?a.token:Objects.requireNonNullElse(System.getenv(a.tokenEnv),a.token));
             if(!key.isBlank())req.header("Authorization","Bearer "+key);
             var request=req.POST(HttpRequest.BodyPublishers.ofString(Config.JSON.toJson(payload))).build();
             cooldown.values().removeIf(t->t<=now);

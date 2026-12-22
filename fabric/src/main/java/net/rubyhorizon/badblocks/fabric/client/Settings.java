@@ -13,7 +13,13 @@ final class Settings extends Screen {
     Config data;
     EditBox url,model,key;
     String note="config/badblocks.json";
-    Settings(){super(Menu.tr("ai"));}
+    final Screen parent;
+    Settings(Screen parent){super(Menu.tr("ai"));this.parent=parent;}
+    public void onClose(){Minecraft.getInstance().gui.setScreen(parent);}
+    static boolean available(){
+        var s=Minecraft.getInstance().getSingleplayerServer();
+        return s!=null&&!s.isPublished();
+    }
     EditBox field(int y,String hint,String value){
         var box=new EditBox(font,width/2-139,y,278,18,Component.literal(hint));
         box.setMaxLength(2048);box.setHint(Component.literal(hint));box.setValue(value);
@@ -22,10 +28,11 @@ final class Settings extends Screen {
     Component mode(){
         return Component.literal(!data.ai.enabled?"AI ✕":data.ai.claudeCode?"Claude Code":"OpenAI API");
     }
-    Component swear(){return Menu.tr("all").copy().append(data.nsfw?" §a✓":" §7✕");}
+    Component swear(){return Component.literal("NSFW").append(data.nsfw?" §a✓":" §7✕");}
     void fields(){url.active=model.active=key.active=data.ai.enabled&&!data.ai.claudeCode;}
     protected void init(){
         try{
+            if(!available()){note=Menu.tr("single").getString();return;}
             if(data==null)data=Config.JSON.fromJson(Files.readString(BadBlocks.PATH),Config.class);
             int x=width/2-140,y=height/2-75;
             addRenderableWidget(Button.builder(swear(),b->{data.nsfw=!data.nsfw;b.setMessage(swear());}).bounds(x,y,136,20).build());
@@ -46,7 +53,7 @@ final class Settings extends Screen {
     }
     void save(){
         var server=Minecraft.getInstance().getSingleplayerServer();
-        if(server==null)return;
+        if(!available()||server==null)return;
         try{
             var a=data.ai;
             if(url.active){
@@ -58,7 +65,7 @@ final class Settings extends Screen {
                     note="⚠ URL → API token";return;
                 }
                 a.apiUrl=uri.toString();a.model=model.getValue().strip();
-                if(!key.getValue().isBlank())a.token=key.getValue().strip();
+                if(!key.getValue().isBlank()){a.token=key.getValue().strip();a.tokenEnv="";}
             }
             Path file=BadBlocks.PATH,tmp=Files.createTempFile(file.getParent(),"bb",".tmp");
             try{
@@ -75,6 +82,6 @@ final class Settings extends Screen {
         super.extractRenderState(g);
         g.centeredText(font,title,width/2,height/2-93,0xff75eddb);
         g.centeredText(font,note,width/2,height/2+23,0xffeeeeee);
-        if(Streamer.options.allProfanity)g.centeredText(font,"⚠ Streamer Mode",width/2,height/2+36,0xffffbb55);
+        if(Streamer.options.allProfanity)g.centeredText(font,"⚠ "+Menu.tr("all").getString(),width/2,height/2+36,0xffffbb55);
     }
 }

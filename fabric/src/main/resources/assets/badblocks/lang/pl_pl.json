@@ -2,9 +2,9 @@
   "bb.general": "Ogólne",
   "bb.voice": "Rozpoznawanie mowy",
   "bb.speech": "Lektor",
-  "bb.stream": "Tryb streamera",
+  "bb.stream": "Cenzura",
   "bb.visual": "Efekty wizualne",
-  "bb.ai": "SI i przekleństwa",
+  "bb.ai": "SI",
   "bb.model": "Model",
   "bb.language": "Język",
   "bb.game": "Język gry",
@@ -14,8 +14,8 @@
   "bb.volume": "Głośność",
   "bb.own": "Tylko moje rozmowy",
   "bb.test": "Test głosu",
-  "bb.ban": "Zakazane słowa",
-  "bb.all": "Wszystkie przekleństwa",
+  "bb.ban": "Tryb streamera",
+  "bb.all": "Cenzura",
   "bb.mask": "Filtr głosu",
   "bb.save": "Zapisz",
   "bb.bubble": "Dymki",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ SI · Odpowiedz na czacie. Wyjdź przez !",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "Doktor motykologii",
-  "bb.phd.desc": "Obroń doktorat przed skałą macierzystą i wydobądź ją diamentową lub netherytową motyką."
+  "bb.phd.desc": "Obroń doktorat przed skałą macierzystą i wydobądź ją diamentową lub netherytową motyką.",
+  "bb.single": "Tylko w trybie jednoosobowym",
+  "bb.rep": "Zmiana reputacji u bloków %s o %s"
 }

@@ -2,9 +2,9 @@
   "bb.general": "Allgemein",
   "bb.voice": "Spracheingabe",
   "bb.speech": "Sprachausgabe",
-  "bb.stream": "Streamer-Modus",
+  "bb.stream": "Zensur",
   "bb.visual": "Grafikeffekte",
-  "bb.ai": "KI und Flüche",
+  "bb.ai": "KI",
   "bb.model": "Modell",
   "bb.language": "Sprache",
   "bb.game": "Spielsprache",
@@ -14,8 +14,8 @@
   "bb.volume": "Lautstärke",
   "bb.own": "Nur meine Gespräche",
   "bb.test": "Stimmtest",
-  "bb.ban": "Sperrliste",
-  "bb.all": "Alle Flüche",
+  "bb.ban": "Streamermodus",
+  "bb.all": "Zensur",
   "bb.mask": "Sprache filtern",
   "bb.save": "Speichern",
   "bb.bubble": "Sprechblasen",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ KI · Antworte im Chat. Ende mit !",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "Doktor der Hackologie",
-  "bb.phd.desc": "Verteidige deine Doktorarbeit vor dem Grundgestein und baue es mit einer Diamant- oder Netherithacke ab."
+  "bb.phd.desc": "Verteidige deine Doktorarbeit vor dem Grundgestein und baue es mit einer Diamant- oder Netherithacke ab.",
+  "bb.single": "Nur im Einzelspielermodus verfügbar",
+  "bb.rep": "Ruf bei %s um %s geändert"
 }

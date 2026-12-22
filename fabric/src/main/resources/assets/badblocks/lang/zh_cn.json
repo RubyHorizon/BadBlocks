@@ -2,9 +2,9 @@
   "bb.general": "常规",
   "bb.voice": "语音输入",
   "bb.speech": "方块朗读",
-  "bb.stream": "直播模式",
+  "bb.stream": "敏感词过滤",
   "bb.visual": "视觉效果",
-  "bb.ai": "人工智能和粗话",
+  "bb.ai": "AI",
   "bb.model": "模型",
   "bb.language": "语言",
   "bb.game": "游戏语言",
@@ -14,8 +14,8 @@
   "bb.volume": "音量",
   "bb.own": "仅自己的对话",
   "bb.test": "语音测试",
-  "bb.ban": "屏蔽词",
-  "bb.all": "所有粗话",
+  "bb.ban": "直播模式",
+  "bb.all": "敏感词过滤",
   "bb.mask": "过滤语音",
   "bb.save": "保存",
   "bb.bubble": "对话气泡",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ 人工智能和粗话 · 在聊天中回复。发送 ! 退出",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "锄头学博士",
-  "bb.phd.desc": "通过基岩主持的论文答辩，再用钻石锄或下界合金锄采集它。"
+  "bb.phd.desc": "通过基岩主持的论文答辩，再用钻石锄或下界合金锄采集它。",
+  "bb.single": "仅在单人世界中可用",
+  "bb.rep": "%s 对你的声望变化为 %s"
 }

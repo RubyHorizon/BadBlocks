@@ -2,9 +2,9 @@
   "bb.general": "Général",
   "bb.voice": "Saisie vocale",
   "bb.speech": "Narration",
-  "bb.stream": "Mode diffusion",
+  "bb.stream": "Censure",
   "bb.visual": "Effets visuels",
-  "bb.ai": "IA et grossièretés",
+  "bb.ai": "IA",
   "bb.model": "Modèle",
   "bb.language": "Langue",
   "bb.game": "Langue du jeu",
@@ -14,8 +14,8 @@
   "bb.volume": "Volume",
   "bb.own": "Mes dialogues seulement",
   "bb.test": "Test vocal",
-  "bb.ban": "Mots interdits",
-  "bb.all": "Toutes les insultes",
+  "bb.ban": "Mode streamer",
+  "bb.all": "Censure",
   "bb.mask": "Filtrer la voix",
   "bb.save": "Enregistrer",
   "bb.bubble": "Bulles",
@@ -28,5 +28,7 @@
   "bb.beginai": "◆ IA · Réponds dans le chat. Quitte avec !",
   "entity.badblocks.living_block": "BadBlocks",
   "bb.phd.title": "Doctorat en houéologie",
-  "bb.phd.desc": "Soutenez votre thèse devant la bedrock et minez-la avec une houe en diamant ou en netherite."
+  "bb.phd.desc": "Soutenez votre thèse devant la bedrock et minez-la avec une houe en diamant ou en netherite.",
+  "bb.single": "Disponible en solo uniquement",
+  "bb.rep": "Variation de réputation auprès de %s de %s"
 }
