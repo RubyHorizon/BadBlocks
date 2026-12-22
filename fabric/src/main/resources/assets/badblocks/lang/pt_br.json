@@ -30,5 +30,6 @@
   "bb.phd.title": "Doutorado em enxadologia",
   "bb.phd.desc": "Defenda sua tese diante da rocha-mãe e extraia-a com uma enxada de diamante ou netherita.",
   "bb.single": "Disponível apenas em mundos individuais",
-  "bb.rep": "Reputação com %s alterada em %s"
+  "bb.rep": "Reputação com %s alterada em %s",
+  "bb.unavailable": "A IA não respondeu. Tente novamente."
 }

@@ -30,5 +30,6 @@
   "bb.phd.title": "Doktor motykologii",
   "bb.phd.desc": "Obroń doktorat przed skałą macierzystą i wydobądź ją diamentową lub netherytową motyką.",
   "bb.single": "Tylko w trybie jednoosobowym",
-  "bb.rep": "Zmiana reputacji u bloków %s o %s"
+  "bb.rep": "Zmiana reputacji u bloków %s o %s",
+  "bb.unavailable": "Brak odpowiedzi SI. Spróbuj ponownie."
 }

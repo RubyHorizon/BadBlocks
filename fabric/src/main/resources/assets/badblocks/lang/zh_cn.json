@@ -30,5 +30,6 @@
   "bb.phd.title": "锄头学博士",
   "bb.phd.desc": "通过基岩主持的论文答辩，再用钻石锄或下界合金锄采集它。",
   "bb.single": "仅在单人世界中可用",
-  "bb.rep": "%s 对你的声望变化为 %s"
+  "bb.rep": "%s 对你的声望变化为 %s",
+  "bb.unavailable": "AI 未响应，请重试。"
 }

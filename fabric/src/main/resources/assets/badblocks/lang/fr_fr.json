@@ -30,5 +30,6 @@
   "bb.phd.title": "Doctorat en houéologie",
   "bb.phd.desc": "Soutenez votre thèse devant la bedrock et minez-la avec une houe en diamant ou en netherite.",
   "bb.single": "Disponible en solo uniquement",
-  "bb.rep": "Variation de réputation auprès de %s de %s"
+  "bb.rep": "Variation de réputation auprès de %s de %s",
+  "bb.unavailable": "IA indisponible. Réessaie."
 }

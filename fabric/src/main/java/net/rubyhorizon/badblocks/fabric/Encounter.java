@@ -30,7 +30,6 @@ final class Encounter {
     final boolean bedrock;
     final Map<UUID,Philosophy> talks=new HashMap<>();
     final Rules.Mind mind=new Rules.Mind();
-    final List<String> history=new ArrayList<>();
     final Map<UUID,Long> permits=new HashMap<>();
     final Map<UUID,Integer> turns=new HashMap<>();
     final String token=UUID.randomUUID().toString();
@@ -67,7 +66,7 @@ final class Encounter {
     long tacticEnd,thinkAt;
     Runnable pending;
     long awaiting=-1;
-    final String chaos=List.of("суд над инструментом","панический торг","рэп-баттл","культ соседнего блока","театр абсурда","дуэль чести","шантаж погодой","пророчество о дропе").get(java.util.concurrent.ThreadLocalRandom.current().nextInt(8));
+    Bond.Path path(){return Bond.path(id,pos.asLong(),world.dimension().identifier().toString());}
     Encounter(ServerLevel w,BlockPos p,Config config){
         world=w;pos=p.immutable();cfg=config;original=w.getBlockState(pos);id=name(original);
         bedrock=id.equals("minecraft:bedrock");
@@ -83,16 +82,12 @@ final class Encounter {
             p.position().distanceToSqr(Vec3.atCenterOf(pos))<=radius*(double)radius;
     }
     boolean allowed(ServerPlayer p,long now){return permits.getOrDefault(p.getUUID(),-1L)>now;}
-    void remember(String line){
-        history.add(line);
-        while(history.size()>cfg.maxHistory)history.removeFirst();
-    }
     void chat(Component line){
         for(ServerPlayer p:world.players())if(p.position().distanceToSqr(Vec3.atCenterOf(pos))<=30.0*30.0||p.getUUID().equals(target))p.sendSystemMessage(line);
     }
     void speak(String line,long now){
         if(!cfg.nsfw||!personality.coarse())line=Language.mask(line,true,List.of());
-        remember("Блок: "+line);
+        BadBlocks.game.bond(this,target).remember("Block: "+line,cfg.maxHistory);
         var color=mind.anger>=81?ChatFormatting.RED:mind.anger>=41?ChatFormatting.GOLD:ChatFormatting.AQUA;
         chat((cfg.narrator?Component.literal("◆ ").withStyle(s->s.withInsertion("badblocks:narrate:"+token)):Component.literal("◆ ")).append(state().getBlock().getName()).withStyle(color)
             .append(Component.literal("  "+line).withStyle(ChatFormatting.WHITE)));
@@ -120,6 +115,14 @@ final class Encounter {
         return world.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
     }
     void tick(long now){
+        if(cfg.visuals&&(pending!=null||awaiting==revision)&&now%2==0){
+            double angle=now*.22;
+            for(int i=0;i<3;i++){
+                double phase=angle+i*2.094;
+                world.sendParticles(ParticleTypes.END_ROD,pos.getX()+.5+.32*Math.cos(phase),
+                    pos.getY()+1.47+.09*Math.sin(phase*2),pos.getZ()+.5+.32*Math.sin(phase),1,0,0,0,0);
+            }
+        }
         if(outline!=null&&(now>=outlineUntil||walker!=null))clearOutline();
         if(bubble!=null&&now>=expire){bubble.discard();bubble=null;}
         permits.entrySet().removeIf(e->e.getValue()<=now||!near(world.getServer().getPlayerList().getPlayer(e.getKey()),cfg.maxDistance));

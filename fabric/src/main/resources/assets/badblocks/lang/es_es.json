@@ -30,5 +30,6 @@
   "bb.phd.title": "Doctorado en azadología",
   "bb.phd.desc": "Defiende tu tesis ante la roca madre y extráela con una azada de diamante o de netherita.",
   "bb.single": "Solo en mundos de un jugador",
-  "bb.rep": "Cambio de reputación con %s de %s"
+  "bb.rep": "Cambio de reputación con %s de %s",
+  "bb.unavailable": "La IA no respondió. Inténtalo de nuevo."
 }

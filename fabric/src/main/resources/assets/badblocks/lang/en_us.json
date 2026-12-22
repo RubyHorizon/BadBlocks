@@ -30,5 +30,6 @@
   "bb.phd.title": "PhD in Hoe-ology",
   "bb.phd.desc": "Defend your thesis before bedrock and mine it with a diamond or netherite hoe.",
   "bb.single": "Available only in single-player worlds",
-  "bb.rep": "Reputation with %s changed by %s"
+  "bb.rep": "Reputation with %s changed by %s",
+  "bb.unavailable": "No AI response. Try again."
 }

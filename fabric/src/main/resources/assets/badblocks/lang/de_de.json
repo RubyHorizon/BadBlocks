@@ -30,5 +30,6 @@
   "bb.phd.title": "Doktor der Hackologie",
   "bb.phd.desc": "Verteidige deine Doktorarbeit vor dem Grundgestein und baue es mit einer Diamant- oder Netherithacke ab.",
   "bb.single": "Nur im Einzelspielermodus verfügbar",
-  "bb.rep": "Ruf bei %s um %s geändert"
+  "bb.rep": "Ruf bei %s um %s geändert",
+  "bb.unavailable": "Keine KI-Antwort. Erneut versuchen."
 }

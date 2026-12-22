@@ -23,7 +23,14 @@ public final class Game {
     final Map<UUID,Mining> mining=new HashMap<>();
     final Map<UUID,Long> nextReply=new HashMap<>();
     final List<Reputation.Event> reputation=new ArrayList<>();
-    final Path reputationFile;
+    final Path reputationFile,dialogueFile;
+    final LinkedHashMap<String,Bond> bonds=new LinkedHashMap<>();
+    Bond bond(Encounter e,UUID id){
+        String k=key(e)+"|"+id;
+        var b=bonds.computeIfAbsent(k,x->new Bond());
+        while(bonds.size()>4096)bonds.remove(bonds.keySet().iterator().next());
+        return b;
+    }
     final Brain brain=new Brain();
     final MinecraftServer server;
     final Config cfg;
@@ -34,6 +41,12 @@ public final class Game {
         this.server=server;this.cfg=cfg;
         file=server.getWorldPath(LevelResource.ROOT).resolve("data/badblocks-v2.json");
         reputationFile=server.getWorldPath(LevelResource.ROOT).resolve("data/badblocks-reputation.json");
+        dialogueFile=file.resolveSibling("badblocks-dialogues.json");
+        if(cfg.persist&&Files.exists(dialogueFile)){
+            var type=new com.google.gson.reflect.TypeToken<LinkedHashMap<String,Bond>>(){}.getType();
+            LinkedHashMap<String,Bond> saved=Config.JSON.fromJson(Files.readString(dialogueFile),type);
+            if(saved!=null)bonds.putAll(saved);
+        }
         if(cfg.persist&&Files.exists(reputationFile)){
             var type=new com.google.gson.reflect.TypeToken<List<Reputation.Event>>(){}.getType();
             List<Reputation.Event> loaded=Config.JSON.fromJson(Files.readString(reputationFile),type);
@@ -56,6 +69,7 @@ public final class Game {
         if(!cfg.persist)return;
         active.values().forEach(this::stash);
         var snapshot=new LinkedHashMap<>(memory);
+        String dialogues=Config.JSON.toJson(bonds);
         var repSnapshot=List.copyOf(reputation);
         io.submit(()->{
             try{
@@ -63,6 +77,9 @@ public final class Game {
                 Path tmp=Files.createTempFile(file.getParent(),"badblocks",".tmp");
                 Files.writeString(tmp,Config.JSON.toJson(snapshot));
                 Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
+                Path chat=Files.createTempFile(file.getParent(),"dialogues",".tmp");
+                Files.writeString(chat,dialogues);
+                Files.move(chat,dialogueFile,StandardCopyOption.REPLACE_EXISTING);
                 Files.writeString(reputationFile,Config.JSON.toJson(repSnapshot));
             }catch(Exception ex){BadBlocks.LOG.warn("Cannot save anger",ex);}
         });
@@ -181,7 +198,7 @@ public final class Game {
         if(!applies(p,pos)||!access(p,pos))return false;
         String type=Encounter.name(p.level().getBlockState(pos));
         double trust=trust(p,pos,type);
-        if(!type.equals("minecraft:bedrock")&&(trust>=75||trust>=30&&p.getRandom().nextFloat()<.6f)&&p.hasCorrectToolForDrops(p.level().getBlockState(pos)))return false;
+        if(!active.containsKey(new Key(p.level(),pos))&&!bonds.containsKey(p.level().dimension().identifier()+"|"+pos.asLong()+"|"+type+"|"+p.getUUID())&&!type.equals("minecraft:bedrock")&&(trust>=75||trust>=30&&p.getRandom().nextFloat()<.6f)&&p.hasCorrectToolForDrops(p.level().getBlockState(pos)))return false;
         var k=new Key(p.level(),pos.immutable());
         var e=active.get(k);
         if(e!=null&&!e.exists()){forget(k);e=null;}
@@ -196,7 +213,7 @@ public final class Game {
         var previous=sessions.put(id,e);
         if(!e.allowed(p,now())){
             if(previous!=e||until.getOrDefault(id,0L)<=now())
-                p.sendSystemMessage(Component.translatable(cfg.ai.enabled&&!type.equals("minecraft:bedrock")?"bb.beginai":"bb.begin")
+                p.sendSystemMessage(Component.translatable(cfg.ai.enabled?"bb.beginai":"bb.begin")
                     .withStyle(style->style.withInsertion("bb:start:"+active.get(k).token)));
             until.put(id,now()+cfg.conversationSeconds*20L);
         }
@@ -208,6 +225,14 @@ public final class Game {
             if(e.allowed(p,now())){
                 if(hoe(p))return false;
                 p.sendOverlayMessage(Component.literal(talk.line(e.language,3)));return true;
+            }
+            if(cfg.ai.enabled){
+                e.highlight(now());
+                if(previous!=e||!e.turns.containsKey(id)){
+                    e.turns.putIfAbsent(id,0);
+                    ask(e,p,"Initial contact",null,true);
+                }
+                return true;
             }
             if(talk.progress()==3){talk=new Philosophy();e.talks.put(id,talk);}
             e.highlight(now());
@@ -229,7 +254,7 @@ public final class Game {
             e.mind.change(first?4:13);
             if((first||now()>=e.thinkAt||e.mind.hostile())&&e.pending==null&&e.awaiting!=e.revision){
                 String line=DialogueLanguage.line(e.language,0,(cfg.nsfw||!e.personality.coarse()?e.personality.opening()+" ":"")+e.voice.hello());
-                ask(e,p,first?"Первый удар":"Меня снова ударили",new Rules.Answer(line,0,"talk",false));
+                ask(e,p,first?"Первый удар":"Меня снова ударили",new Rules.Answer(line,0,"talk",false),true);
             }
         }
         p.connection.send(new ClientboundBlockUpdatePacket(pos,e.state()));
@@ -263,37 +288,46 @@ public final class Game {
         nextReply.put(p.getUUID(),now()+10);
         e.target=p.getUUID();e.last=now();e.language=p.clientInformation().language();e.highlight(now());
         e.chat(Component.literal("◇ "+p.getName().getString()+"  "+s));
-        e.remember("Игрок: "+s);
+        var bond=bond(e,p.getUUID());
+        bond.remember("Player: "+s,cfg.maxHistory);
+        int turn=e.turns.merge(p.getUUID(),1,Integer::sum);
+        if(cfg.ai.enabled){ask(e,p,s,null,false);return;}
         if(e.bedrock){
             var talk=e.talks.computeIfAbsent(p.getUUID(),x->new Philosophy());
-            if(e.allowed(p,now()))return;
-            boolean advanced=talk.answer(s);
-            String line=talk.line(e.language,advanced?talk.progress():4);
-            if(talk.progress()==3)e.yieldTo(p,now(),line);else e.speak(line,now());
-            return;
+            boolean advanced=!Bond.abusive(s)&&talk.answer(s);
+            var tone=advanced?"insight":"neutral";
+            boolean ready=advanced&&talk.progress()==3;
+            var reply=new Rules.Answer(talk.line(e.language,advanced?talk.progress():4),0,"talk",ready,tone);
+            if(ready)e.talks.remove(p.getUUID());
+            respond(e,p,s,reply,false);return;
         }
-        var reply=Rules.reply(e.voice,s,e.turns.merge(p.getUUID(),1,Integer::sum));
-        ask(e,p,s,new Rules.Answer(DialogueLanguage.line(e.language,reply.allow_break()?2:1,reply.message()),
-            reply.anger_delta(),reply.intent(),reply.allow_break()));
+        var reply=Rules.reply(e.voice,s,turn);
+        boolean abuse=Bond.abusive(s)||reply.intent().equals("warn");
+        boolean pressure=e.path()==Bond.Path.PRESSURE&&abuse;
+        boolean offer=s.toLowerCase(Locale.ROOT).contains(e.voice.hint())||s.matches("(?iu).*(взамен|дам тебе|предлагаю|offer|trade|обмен|сделк).*");
+        boolean allow=pressure||!abuse&&(reply.allow_break()||offer);
+        String line=DialogueLanguage.line(e.language,allow?2:1,allow?"Договорились!":reply.message());
+        respond(e,p,s,new Rules.Answer(line,abuse?18:reply.anger_delta(),allow?"surrender":"talk",allow,
+            abuse?"abuse":offer?"offer":allow?"kind":"neutral"),false);
     }
-    void ask(Encounter e,ServerPlayer p,String input,Rules.Answer local){
+    void ask(Encounter e,ServerPlayer p,String input,Rules.Answer local,boolean event){
         long rev=++e.revision;
         e.thinkAt=now()+100;
         e.pending=null;
         if(cfg.ai.enabled&&brain.cooling(p.getUUID())){
             e.pending=()->{
-                if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance))ask(e,p,input,local);
+                if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance))ask(e,p,input,local,event);
             };
             return;
         }
-        if(!cfg.ai.enabled){respond(e,p,local);return;}
+        if(!cfg.ai.enabled){respond(e,p,input,local,event);return;}
         var context=new HashMap<String,Object>();
         context.put("reputation",Reputation.score(reputation,p.getUUID(),e.world.dimension().identifier().toString(),e.id,e.pos.getX(),e.pos.getY(),e.pos.getZ()));
         context.put("language",e.language);
-        context.put("chaos",e.chaos);context.put("maneuver",e.mind.hostile()?e.tactic:"idle");
+        context.put("event",event);context.put("relationship",bond(e,p.getUUID()).context(e.path()));context.put("maneuver",e.mind.hostile()?e.tactic:"idle");
         context.put("hp",e.mind.hp);context.put("distance",p.position().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(e.pos)) > 9?"далеко":"рядом");
-        context.put("nsfw",cfg.nsfw&&e.personality.coarse());context.put("manner",e.personality.manner());context.put("input",input);context.put("voice",e.voice.trait());context.put("wish",e.voice.hello());context.put("block",e.id);
-        context.put("anger",e.mind.anger);context.put("history",List.copyOf(e.history));
+        context.put("nsfw",cfg.nsfw&&e.personality.coarse());context.put("manner",e.personality.manner());context.put("input",input);context.put("voice",e.voice.trait());context.put("block",e.id);
+        context.put("anger",e.mind.anger);context.put("history",List.copyOf(bond(e,p.getUUID()).history));
         var w=e.world;var pos=e.pos;var hand=p.getMainHandItem();
         context.put("tool",BuiltInRegistries.ITEM.getKey(hand.getItem()).toString());
         context.put("durability",hand.getMaxDamage()-hand.getDamageValue());
@@ -310,18 +344,18 @@ public final class Game {
         brain.ask(cfg.ai,p.getUUID(),context,local).thenAccept(reply->server.execute(()->{
             if(e.awaiting==rev)e.awaiting=-1;
             if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance)&&e.exists()
-                    &&until.getOrDefault(p.getUUID(),0L)>now())respond(e,p,reply);
+                    &&until.getOrDefault(p.getUUID(),0L)>now())respond(e,p,input,reply,event);
         }));
     }
-    void respond(Encounter e,ServerPlayer p,Rules.Answer a){
-        if(a==null)return;
-
-        if(e.turns.getOrDefault(p.getUUID(),0)==0&&a.allow_break()){e.speak(DialogueLanguage.line(e.language,0,e.voice.hello()),now());return;}
-        if((a.allow_break()||trust(p,e.pos,e.id)>=30&&a.anger_delta()<0)&&e.turns.getOrDefault(p.getUUID(),0)>0)e.yieldTo(p,now(),a.message());
-        else{
-            e.mind.change(a.anger_delta());
-            e.speak(a.message(),now());
-        }
+    void respond(Encounter e,ServerPlayer p,String input,Rules.Answer a,boolean event){
+        if(a==null){p.sendSystemMessage(Component.translatable("bb.unavailable"));return;}
+        var bond=bond(e,p.getUUID());
+        boolean accepted=!event&&bond.accept(e.path(),input,a);
+        if(accepted){e.yieldTo(p,now(),a.message());return;}
+        if(!e.bedrock)e.mind.change(!event&&(Bond.abusive(input)||a.tone().equals("abuse"))?Math.max(12,a.anger_delta()):a.anger_delta());
+        String line=a.message();
+        if(a.allow_break())line=DialogueLanguage.line(e.language,1,"Пока нет. Объясни, почему я должен тебе верить.");
+        e.speak(line,now());
     }
     void tick(){
         for(var entry:List.copyOf(mining.entrySet())){
