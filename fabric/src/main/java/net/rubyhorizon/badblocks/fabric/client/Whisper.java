@@ -39,23 +39,47 @@ public final class Whisper {
         }finally{Files.deleteIfExists(tmp);}
         return path;
     }
+    static boolean windows(){
+        return System.getProperty("os.name").startsWith("Windows");
+    }
+    static void windowsEngine() throws Exception {
+        Path zip=fetch("engine.zip","https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip","ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b");
+        try(var in=new ZipInputStream(Files.newInputStream(zip))){
+            for(ZipEntry e;(e=in.getNextEntry())!=null;){
+                String name=Path.of(e.getName()).getFileName().toString();
+                if(name.equals("whisper-cli.exe")||name.endsWith(".dll"))Files.copy(in,dir.resolve(name),StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+    }
+    // A native crash or incompatible library must not take down Minecraft.
+    static ProcessBuilder portable(Path runtime,String... args)throws Exception{
+        var mod=Path.of(Whisper.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        var cmd=new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin","java").toString(),
+            "--enable-native-access=ALL-UNNAMED","-Xmx128m","-cp",mod+File.pathSeparator+runtime,
+            "net.rubyhorizon.badblocks.fabric.client.SpeechWorker"));
+        cmd.addAll(List.of(args));
+        return new ProcessBuilder(cmd);
+    }
+    static boolean run(ProcessBuilder builder,int timeout)throws Exception{
+        var p=builder.directory(dir.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        try{
+            p.getOutputStream().close();
+            return p.waitFor(timeout,TimeUnit.SECONDS)&&p.exitValue()==0;
+        }finally{if(p.isAlive())p.destroyForcibly();}
+    }
     static void prepare(){
         ready="";
         if(!installed()||!Streamer.options.voice)return;
         String m=model();status="↓ "+m;
         worker.execute(()->{
             try{
-                if(!System.getProperty("os.name").startsWith("Windows")||!System.getProperty("os.arch").equals("amd64")){
-                    status="Windows x64";return;
-                }
                 Files.createDirectories(dir);
-                Path zip=fetch("engine.zip","https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip","ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b");
-                try(var in=new ZipInputStream(Files.newInputStream(zip))){
-                    for(ZipEntry e;(e=in.getNextEntry())!=null;){
-                        String name=Path.of(e.getName()).getFileName().toString();
-                        if(name.equals("whisper-cli.exe")||name.endsWith(".dll"))Files.copy(in,dir.resolve(name),StandardCopyOption.REPLACE_EXISTING);
-                    }
-                }
+                if(!windows()){
+                    Path runtime=fetch("whisper-jni-1.7.1.jar",
+                        "https://repo.maven.apache.org/maven2/io/github/givimad/whisper-jni/1.7.1/whisper-jni-1.7.1.jar",
+                        "4b6c6a55c44c2163d363c3ec37597431d33260df30c3b12a07b340cdb5b0f19f");
+                    if(!run(portable(runtime),25))throw new IOException("Whisper JNI");
+                }else windowsEngine();
                 fetch(m+".bin","https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-"+m+".bin",m.equals("base")?"60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe":"818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7");
                 if(m.equals(model())&&Streamer.options.voice){ready=m;status="✓ "+m;}
             }catch(Exception ex){status="⚠ "+ex.getClass().getSimpleName();}
@@ -67,10 +91,11 @@ public final class Whisper {
             try(var in=new AudioInputStream(new ByteArrayInputStream(pcm),new AudioFormat(16000,16,1,true,false),pcm.length/2)){
                 AudioSystem.write(in,AudioFileFormat.Type.WAVE,wav.toFile());
             }
-            var p=new ProcessBuilder(dir.resolve("whisper-cli.exe").toString(),"-m",dir.resolve(m+".bin").toString(),"-l",lang,"-f",wav.toString(),"-nt","-otxt","-t","4")
-                .directory(dir.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
-            p.getOutputStream().close();
-            if(!p.waitFor(45,TimeUnit.SECONDS)){p.destroyForcibly();throw new IOException();}
+            String model=dir.resolve(m+".bin").toString();
+            var cmd=windows()?new ProcessBuilder(dir.resolve("whisper-cli.exe").toString(),"-m",model,"-l",lang,
+                "-f",wav.toString(),"-nt","-otxt","-t","4"):
+                portable(dir.resolve("whisper-jni-1.7.1.jar"),model,lang,wav.toString());
+            if(!run(cmd,45))throw new IOException("Speech process failed");
             return Files.readString(txt).strip().replaceAll("[\\r\\n]+"," ");
         }finally{Files.deleteIfExists(wav);Files.deleteIfExists(txt);}
     }

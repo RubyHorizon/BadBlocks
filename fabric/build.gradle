@@ -2,6 +2,7 @@ plugins { id 'net.fabricmc.fabric-loom' version '1.20-SNAPSHOT' }
 base { archivesName='badblocks-fabric' }
 repositories { maven { url='https://maven.maxhenkel.de/repository/public' } }
 dependencies {
+    compileOnly('io.github.givimad:whisper-jni:1.7.1') { transitive = false }
     compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.6.25'
     minecraft 'com.mojang:minecraft:26.4.1'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
