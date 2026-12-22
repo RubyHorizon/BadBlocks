@@ -114,7 +114,7 @@ final class Encounter {
     void yieldTo(ServerPlayer p,long now,String line){
         clearOutline();revision++;mind.calm();stopFight();permits.put(p.getUUID(),now+cfg.permissionSeconds*20L);
         speak(line,now);
-        p.sendSystemMessage(Component.translatable("bb.granted").withStyle(s->s.withInsertion("bb:end")).withStyle(ChatFormatting.GREEN));
+        p.sendSystemMessage(Component.translatable("bb.granted").withStyle(s->s.withInsertion(bedrock?"bb:hoe:"+pos.asLong()+":"+cfg.permissionSeconds:"bb:end")).withStyle(ChatFormatting.GREEN));
     }
     boolean clear(Vec3 start,Vec3 end,ServerPlayer p){
         return world.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;

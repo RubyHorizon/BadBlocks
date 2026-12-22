@@ -139,20 +139,33 @@ public final class Game {
     public boolean canMine(ServerPlayer p,BlockPos pos){
         if(!applies(p,pos))return true;
         var e=active.get(new Key(p.level(),pos));
-        return e!=null&&e.exists()&&e.allowed(p,now())&&access(p,pos)&&(p.isCreative()||p.hasCorrectToolForDrops(e.state()));
+        return e!=null&&e.exists()&&e.allowed(p,now())&&access(p,pos)&&(e.bedrock?hoe(p):p.hasCorrectToolForDrops(e.state()));
     }
     public void cancel(ServerPlayer p){
         var m=mining.remove(p.getUUID());
         if(m!=null)m.e.world.destroyBlockProgress(p.getId(),m.e.pos,-1);
     }
-    private boolean hoe(ServerPlayer p){
+    private static java.lang.ref.WeakReference<net.minecraft.world.entity.player.Player> clientOwner=new java.lang.ref.WeakReference<>(null);
+    private static long clientPos,clientExpiry;
+    public static void permit(net.minecraft.world.entity.player.Player player,String data){
+        try{
+            var fields=data.split(":");
+            clientPos=Long.parseLong(fields[2]);
+            clientExpiry=player.tickCount+20L*Integer.parseInt(fields[3]);
+            clientOwner=new java.lang.ref.WeakReference<>(player);
+        }catch(RuntimeException ignored){}
+    }
+    public static boolean clientPermit(net.minecraft.world.entity.player.Player player,BlockPos pos){
+        return clientOwner.get()==player&&clientPos==pos.asLong()&&player.tickCount<clientExpiry;
+    }
+    public static boolean hoe(net.minecraft.world.entity.player.Player p){
         var id=BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString();
         return id.equals("minecraft:diamond_hoe")||id.equals("minecraft:netherite_hoe");
     }
     public boolean tap(ServerPlayer p,BlockPos pos){
         if(!applies(p,pos)||!access(p,pos)||!Encounter.name(p.level().getBlockState(pos)).equals("minecraft:bedrock"))return false;
         var e=active.get(new Key(p.level(),pos));
-        if(e!=null&&e.bedrock&&e.allowed(p,now())&&hoe(p))p.gameMode.destroyBlock(pos);
+        if(e!=null&&e.bedrock&&e.allowed(p,now())&&hoe(p))return false;
         else start(p,pos);
         p.connection.send(new ClientboundBlockUpdatePacket(pos,p.level().getBlockState(pos)));
         return true;

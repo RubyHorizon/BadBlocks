@@ -26,6 +26,10 @@ public final class BlockNarration {
         if(tag.startsWith("bb:start:")){
             Whisper.session=tag.substring(9);Whisper.until=System.currentTimeMillis()+60000;return;
         }
+        if(tag.startsWith("bb:hoe:")){
+            net.rubyhorizon.badblocks.fabric.Game.permit(net.minecraft.client.Minecraft.getInstance().player,tag);
+            tag="bb:end";
+        }
         if(tag.equals("bb:end")){Whisper.until=0;Whisper.session="";return;}
         if(!tag.startsWith("badblocks:narrate:"))return;
         boolean mine=tag.equals("badblocks:narrate:"+Whisper.session);
