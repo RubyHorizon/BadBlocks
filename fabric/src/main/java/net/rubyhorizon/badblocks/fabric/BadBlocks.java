@@ -17,10 +17,10 @@ public final class BadBlocks implements ModInitializer {
     static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("BadBlocks");
     public static volatile Game game;
     public static void updateLocal(Config settings){
-        if(game==null)return;
+        if(game==null||game.server.isDedicatedServer())return;
         game.cfg.nsfw=settings.nsfw;
         game.cfg.ai=settings.ai;
-        for(var e:game.active.values()){e.revision++;e.pending=null;}
+        for(var e:game.active.values()){e.revision++;e.pending=null;e.thinkAt=0;}
     }
     public static final java.nio.file.Path PATH=FabricLoader.getInstance().getConfigDir().resolve("badblocks.json");
     public void onInitialize(){

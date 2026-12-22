@@ -51,8 +51,8 @@ public final class Menu extends Screen {
                 row("test","▶",()->BlockNarration.preview(tr("test").getString()));
             }
             case 3 -> {
-                toggle("ban",options.banWords,()->{options.banWords=!options.banWords;refresh();});
                 toggle("all",options.allProfanity,()->{options.allProfanity=!options.allProfanity;refresh();});
+                toggle("ban",options.banWords,()->{options.banWords=!options.banWords;refresh();});
                 toggle("mask",options.maskSpeech,()->options.maskSpeech=!options.maskSpeech);
                 var edit=addRenderableWidget(new EditBox(font,width/2-125,y+2,250,18,tr("ban")));
                 edit.setMaxLength(4096);edit.setValue(String.join(", ",options.banned));y+=25;

@@ -10,11 +10,13 @@ import net.rubyhorizon.badblocks.fabric.BadBlocks;
 import java.nio.file.*;
 
 final class Settings extends Screen {
+    final Path file;
     Config data;
     EditBox url,model,key;
     String note="config/badblocks.json";
     final Screen parent;
-    Settings(Screen parent){super(Menu.tr("ai"));this.parent=parent;}
+    Settings(Screen parent){this(parent,BadBlocks.PATH);}
+    Settings(Screen parent,Path file){super(Menu.tr("ai"));this.parent=parent;this.file=file;}
     public void onClose(){Minecraft.getInstance().gui.setScreen(parent);}
     static boolean available(){
         var s=Minecraft.getInstance().getSingleplayerServer();
@@ -33,7 +35,7 @@ final class Settings extends Screen {
     protected void init(){
         try{
             if(!available()){note=Menu.tr("single").getString();return;}
-            if(data==null)data=Config.JSON.fromJson(Files.readString(BadBlocks.PATH),Config.class);
+            if(data==null)data=Config.JSON.fromJson(Files.readString(file),Config.class);
             int x=width/2-140,y=height/2-75;
             addRenderableWidget(Button.builder(swear(),b->{data.nsfw=!data.nsfw;b.setMessage(swear());}).bounds(x,y,136,20).build());
             addRenderableWidget(Button.builder(mode(),b->{
@@ -61,19 +63,20 @@ final class Settings extends Screen {
                 if(uri.getHost()==null||uri.getUserInfo()!=null||!("https".equals(uri.getScheme())||a.allowHttp&&"http".equals(uri.getScheme()))||model.getValue().isBlank()){
                     note="⚠ API / Model";return;
                 }
-                if(!a.apiUrl.equals(uri.toString())&&key.getValue().isBlank()&&!a.token.isBlank()){
+                if(!a.apiUrl.equals(uri.toString())&&key.getValue().isBlank()&&(!a.token.isBlank()||!a.tokenEnv.isBlank()&&System.getenv(a.tokenEnv)!=null)){
                     note="⚠ URL → API token";return;
                 }
                 a.apiUrl=uri.toString();a.model=model.getValue().strip();
                 if(!key.getValue().isBlank()){a.token=key.getValue().strip();a.tokenEnv="";}
+                a.claudeCode=false;
             }
-            Path file=BadBlocks.PATH,tmp=Files.createTempFile(file.getParent(),"bb",".tmp");
+            Path tmp=Files.createTempFile(file.getParent(),"bb",".tmp");
             try{
                 Files.writeString(tmp,Config.JSON.toJson(data));
                 Config ready=Config.load(tmp);
                 if(a.enabled&&!ready.ai.enabled){note="⚠ Claude Code";return;}
                 Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);
-                server.execute(()->BadBlocks.updateLocal(ready));
+                server.execute(()->{if(!server.isPublished())BadBlocks.updateLocal(ready);});
                 onClose();
             }finally{Files.deleteIfExists(tmp);}
         }catch(Exception e){note="⚠ config/badblocks.json";}
