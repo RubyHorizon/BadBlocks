@@ -4,7 +4,11 @@ import java.util.*;
 
 public final class Rules {
     public record Voice(String trait,String hello,String hint) {}
-    public record Answer(String message,int anger_delta,String intent,boolean allow_break) {}
+    public record Answer(String message,int anger_delta,String intent,boolean allow_break,String tone) {
+        public Answer(String message,int anger,String intent,boolean allow){
+            this(message,anger,intent,allow,allow?"kind":"neutral");
+        }
+    }
     public static final Voice DEFAULT=new Voice("осторожный","Эй! Сначала объясни, зачем я тебе.","объясни");
     public static Map<String,Voice> voices(){
         var map=new TreeMap<String,Voice>();
@@ -74,13 +78,23 @@ public final class Rules {
         copper_block exposed_copper weathered_copper oxidized_copper|стареющий робот|У меня патина или просто понедельник?|патин
         pale_moss_block pale_moss_carpet|ночной детектив|Кто шуршал в лесу вчера?|лес
         bone_block bone_meal|скелет-философ|Существую ли я без скелета?|существ
-        bookshelves|книжный сноб|Назови любимую главу.|глав
+        respawn_anchor|фаталист, за каждым выбором видишь альтернативную жизнь|Начнём сначала?|жизн
+        ender_chest|хранитель чужих тайн, ценишь доверие|Сумеешь сохранить секрет?|секрет
+        dragon_egg|наследник без трона, боишься одиночества|Кто будет моей семьёй?|семь
+        lightning_rod|азартный ловец бурь, любишь риск|Гроза близко?|гроз
+        jukebox|музыкальный критик, ищешь искренность в музыке|Что слушаешь в шахте?|музык
+        campfire soul_campfire|походный рассказчик, любишь истории незнакомцев|Расскажи о дороге.|дорог
+        composter|убеждённый эколог, превращаешь провал в новый рост|Что вырастим?|раст
+        end_rod|театральный осветитель, ищешь героя сцены|Кому светить?|свет
+        brewing_stand|рассеянный алхимик, проверяешь гипотезы на себе|Какая у тебя гипотеза?|зель
+        cobweb|плетёшь интриги, во всём ищешь связи|Кого знаешь?|зна
+        bookshelf|книжный сноб|Назови любимую главу.|глав
         """;
     public static Answer reply(Voice v,String input,int turns){
         String s=input.toLowerCase(Locale.ROOT);
         if(s.matches(".*(дурак|сломаю|заткнись|слабо|злись|идиот|stupid).*"))
             return new Answer("Ах так?! Ну держись!",22,"warn",false);
-        if(s.contains(v.hint()) || s.matches(".*(пожалуйста|прошу|прости|извини|please|спасибо|будь ласка|bitte|por favor|proszę|plait|plaît|请|お願い).*") || turns>=3)
+        if(s.contains(v.hint()) || s.matches(".*(пожалуйста|прошу|прости|извини|please|спасибо|будь ласка|bitte|por favor|proszę|plait|plaît|请|お願い).*"))
             return new Answer("Договорились. Забирай меня!",-15,"surrender",true);
         return new Answer(turns==1 ? v.hello() : "Попроси по-хорошему, и я подумаю.",4,"talk",false);
     }

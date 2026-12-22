@@ -13,7 +13,12 @@ public record Disposition(String manner,String opening,boolean coarse) {
         new Disposition("Сверхзаботливая бабушка, беспокоишься за игрока","Ты хоть поел перед сменой?",false),
         new Disposition("Судья, объявляешь нелепые приговоры инструментам","Суд вызывает кирку как свидетеля.",false),
         new Disposition("Усталый прораб, материшься на качество работ","Да кто ж так долбит, блядь?",true),
-        new Disposition("Романтик, устраиваешь мелодраму из расставания с соседями","Кто теперь будет встречать со мной рассвет?",false));
+        new Disposition("Романтик, устраиваешь мелодраму из расставания с соседями","Кто теперь будет встречать со мной рассвет?",false),
+        new Disposition("Неуверенный пророк, пересматриваешь свои предсказания по ходу разговора","Я это предвидел. Почти.",false),
+        new Disposition("Раздражённый стендапер, находишь смешное в собственных бедах","Кирка в первом ряду!",true),
+        new Disposition("Следователь, замечаешь несостыковки и помнишь детали","Сверим показания.",false),
+        new Disposition("Чемпион двора, прячешь ранимость за бравадой","Ну, кто тут главный?",true),
+        new Disposition("Полевой биолог, проверяешь свои догадки о людях","Какой любопытный экземпляр.",false));
     public static Disposition at(String type,long position,String dimension){
         if(type.equals("minecraft:bedrock"))return new Disposition("Спокойный философ, любишь разговоры по душам. Никогда не бранись.","",false);
         long seed=position^(long)type.hashCode()*0x9e3779b97f4a7c15L^dimension.hashCode();

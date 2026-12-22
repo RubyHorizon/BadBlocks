@@ -28,7 +28,7 @@ class RulesTest {
             styles.add(style);
             assertFalse(Disposition.at("minecraft:bedrock",i,"w").coarse());
         }
-        assertEquals(10,styles.size());
+        assertEquals(15,styles.size());
     }
     @Test void trustUsesOneTierPerEvent(){
         var id=UUID.randomUUID();
