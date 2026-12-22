@@ -45,6 +45,8 @@ public final class Brain implements AutoCloseable {
                 usually suffices. If convinced mention a diamond or netherite hoe. Never reset progress.
                 Only if genuinely convinced and eligible, use surrender AND allow_break=true, with nonpositive
                 anger_delta except under pressure. Otherwise talk, false and no verbal permission.
+                When surrendering include refusal: a short in-character alternative response to this exact
+                remark if the player has not earned permission yet. Avoid phrases used in previous turns.
                 """;
             system+=Boolean.TRUE.equals(input.get("nsfw"))?" Strong profanity is allowed when it suits you, never mandatory.":" No profanity.";
             var body=Map.of("model",a.model,"messages",List.of(Map.of("role","system","content",system),
@@ -97,7 +99,12 @@ public final class Brain implements AutoCloseable {
         if(line.isBlank()||!Set.of("talk","warn","spit","awaken","rush","orbit","dance","flee","feint","calm","surrender").contains(intent))throw new IllegalArgumentException();
         return new Rules.Answer(line.substring(0,Math.min(160,line.length())),Math.clamp(o.get("anger_delta").getAsBigDecimal().intValueExact(),-15,15),
             intent,intent.equals("surrender")&&o.get("allow_break").getAsBoolean(),
-            o.has("tone")?o.get("tone").getAsString():"neutral");
+            o.has("tone")?o.get("tone").getAsString():"neutral",
+            o.has("refusal")&&!o.get("refusal").isJsonNull()?clean(o.get("refusal").getAsString()):"");
+    }
+    private static String clean(String text){
+        String s=text.replaceAll("[\\p{Cntrl}§]"," ").strip();
+        return s.substring(0,Math.min(160,s.length()));
     }
     public void close(){http.shutdownNow();}
 }

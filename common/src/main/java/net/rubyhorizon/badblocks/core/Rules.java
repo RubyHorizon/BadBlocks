@@ -4,7 +4,10 @@ import java.util.*;
 
 public final class Rules {
     public record Voice(String trait,String hello,String hint) {}
-    public record Answer(String message,int anger_delta,String intent,boolean allow_break,String tone) {
+    public record Answer(String message,int anger_delta,String intent,boolean allow_break,String tone,String refusal) {
+        public Answer(String message,int anger,String intent,boolean allow,String tone){
+            this(message,anger,intent,allow,tone,"");
+        }
         public Answer(String message,int anger,String intent,boolean allow){
             this(message,anger,intent,allow,allow?"kind":"neutral");
         }

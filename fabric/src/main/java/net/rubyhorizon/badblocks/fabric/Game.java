@@ -118,7 +118,7 @@ public final class Game {
             if(leader.friends.size()>=n)break;
             if(at.equals(leader.pos)||!w.isLoaded(at)||!w.mayInteract(p,at)||server.isUnderSpawnProtection(w,at,p))continue;
             var state=w.getBlockState(at);
-            if(!state.isSolidRender()||state.hasBlockEntity()||!cfg.applies(w.dimension().identifier().toString(),Encounter.name(state)))continue;
+            if(state.is(net.minecraft.world.level.block.Blocks.BEDROCK)||!state.isSolidRender()||state.hasBlockEntity()||!cfg.applies(w.dimension().identifier().toString(),Encounter.name(state)))continue;
             var spawn=net.minecraft.world.phys.Vec3.atBottomCenterOf(at.above());
             if(!w.noCollision(new AABB(spawn.x-.46,spawn.y,spawn.z-.46,spawn.x+.46,spawn.y+1.51,spawn.z+.46)))continue;
             var ally=new Encounter(w,at,cfg);
@@ -143,7 +143,7 @@ public final class Game {
         int change=e!=null&&e.allowed(p,now())?1:0;
         if(change==0)return;
         if(e.bedrock){
-            if(!state.equals(e.original)||!hoe(p)||p.level().getBlockState(pos).is(state.getBlock()))return;
+            if(!state.equals(e.original)||p.level().getBlockState(pos).is(state.getBlock()))return;
             net.minecraft.world.level.block.Block.popResource(p.level(),pos,
                 new net.minecraft.world.item.ItemStack(state.getBlock().asItem()));
             var challenge=server.getAdvancements().get(net.minecraft.resources.Identifier.parse("badblocks:hoe_phd"));
@@ -228,7 +228,7 @@ public final class Game {
             }
             if(cfg.ai.enabled){
                 e.highlight(now());
-                if(previous!=e||!e.turns.containsKey(id)){
+                if(previous!=e||!e.turns.containsKey(id)||e.pending==null&&e.awaiting!=e.revision&&now()>=e.thinkAt&&bond(e,id).history.isEmpty()){
                     e.turns.putIfAbsent(id,0);
                     ask(e,p,"Initial contact",null,true);
                 }
@@ -279,7 +279,7 @@ public final class Game {
     void say(ServerPlayer p,String input){
         var e=sessions.get(p.getUUID());
         String s=input.replaceAll("[\\p{Cntrl}§]"," ").strip();
-        if(e==null||!e.exists()||!e.near(p,cfg.maxDistance)||now()-e.last>cfg.conversationSeconds*20L){
+        if(e==null||e.allowed(p,now())||!e.exists()||!e.near(p,cfg.maxDistance)||now()-e.last>cfg.conversationSeconds*20L){
             p.sendSystemMessage(Component.translatable("bb.none"));return;
         }
         if(s.isEmpty()||s.length()>200){p.sendSystemMessage(Component.literal("1–200"));return;}
@@ -341,7 +341,7 @@ public final class Game {
         context.put("nearby",w.getEntitiesOfClass(LivingEntity.class,new AABB(pos).inflate(5),x->x!=p)
             .stream().limit(8).map(x->BuiltInRegistries.ENTITY_TYPE.getKey(x.getType()).toString()).toList());
         e.awaiting=rev;
-        brain.ask(cfg.ai,p.getUUID(),context,local).thenAccept(reply->server.execute(()->{
+        brain.ask(cfg.ai,p.getUUID(),context,null).thenAccept(reply->server.execute(()->{
             if(e.awaiting==rev)e.awaiting=-1;
             if(e.revision==rev&&sessions.get(p.getUUID())==e&&e.near(p,cfg.maxDistance)&&e.exists()
                     &&until.getOrDefault(p.getUUID(),0L)>now())respond(e,p,input,reply,event);
@@ -354,7 +354,7 @@ public final class Game {
         if(accepted){e.yieldTo(p,now(),a.message());return;}
         if(!e.bedrock)e.mind.change(!event&&(Bond.abusive(input)||a.tone().equals("abuse"))?Math.max(12,a.anger_delta()):a.anger_delta());
         String line=a.message();
-        if(a.allow_break())line=DialogueLanguage.line(e.language,1,"Пока нет. Объясни, почему я должен тебе верить.");
+        if(a.allow_break())line=!a.refusal().isBlank()?a.refusal():DialogueLanguage.line(e.language,1,"Пока нет. Объясни, почему я должен тебе верить.");
         e.speak(line,now());
     }
     void tick(){

@@ -86,7 +86,7 @@ final class Encounter {
         for(ServerPlayer p:world.players())if(p.position().distanceToSqr(Vec3.atCenterOf(pos))<=30.0*30.0||p.getUUID().equals(target))p.sendSystemMessage(line);
     }
     void speak(String line,long now){
-        if(!cfg.nsfw||!personality.coarse())line=Language.mask(line,true,List.of());
+        if(bedrock||!cfg.nsfw||!personality.coarse())line=Language.mask(line,true,List.of());
         BadBlocks.game.bond(this,target).remember("Block: "+line,cfg.maxHistory);
         var color=mind.anger>=81?ChatFormatting.RED:mind.anger>=41?ChatFormatting.GOLD:ChatFormatting.AQUA;
         chat((cfg.narrator?Component.literal("◆ ").withStyle(s->s.withInsertion("badblocks:narrate:"+token)):Component.literal("◆ ")).append(state().getBlock().getName()).withStyle(color)
