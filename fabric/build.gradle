@@ -10,4 +10,4 @@ dependencies {
     implementation project(':common')
 }
 jar { from project(':common').sourceSets.main.output }
-processResources { filesMatching('fabric.mod.json') { expand(version:project.version) } }
+processResources { inputs.property('modVersion',project.version); filesMatching('fabric.mod.json') { expand(version:project.version) } }

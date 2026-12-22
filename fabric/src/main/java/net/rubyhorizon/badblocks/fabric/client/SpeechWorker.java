@@ -8,7 +8,11 @@ import java.nio.file.*;
 /** Separate JVM. Only invoked on clients that enable voice recognition. */
 public final class SpeechWorker {
     public static void main(String[] args) throws Exception {
-        WhisperJNI.loadLibrary();
+        try{WhisperJNI.loadLibrary();}
+        catch(UnsatisfiedLinkError error){
+            if(String.valueOf(error.getMessage()).contains("libgomp.so.1"))System.exit(42);
+            throw error;
+        }
         if(args.length==0)return;
         var engine=new WhisperJNI();
         var params=new WhisperFullParams();

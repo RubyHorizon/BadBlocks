@@ -64,7 +64,9 @@ public final class Whisper {
         var p=builder.directory(dir.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         try{
             p.getOutputStream().close();
-            return p.waitFor(timeout,TimeUnit.SECONDS)&&p.exitValue()==0;
+            if(!p.waitFor(timeout,TimeUnit.SECONDS))return false;
+            if(p.exitValue()==42)throw new IOException("libgomp.so.1");
+            return p.exitValue()==0;
         }finally{if(p.isAlive())p.destroyForcibly();}
     }
     static void prepare(){
@@ -82,7 +84,7 @@ public final class Whisper {
                 }else windowsEngine();
                 fetch(m+".bin","https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-"+m+".bin",m.equals("base")?"60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe":"818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7");
                 if(m.equals(model())&&Streamer.options.voice){ready=m;status="✓ "+m;}
-            }catch(Exception ex){status="⚠ "+ex.getClass().getSimpleName();}
+            }catch(Exception ex){status="⚠ "+("libgomp.so.1".equals(ex.getMessage())?"libgomp.so.1":ex.getClass().getSimpleName());}
         });
     }
     static String recognize(byte[] pcm,String m,String lang)throws Exception{
