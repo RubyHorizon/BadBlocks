@@ -44,16 +44,19 @@ public final class BlockNarration {
         }catch(Exception ignored){}
     }
     static void preview(String text){
-        try{
-            if(System.getProperty("os.name").startsWith("Windows")){
-                int rate=Streamer.options.rate;speech.execute(()->windows(text,rate));return;
-            }
-            if(narrator==null)narrator=Narrator.getNarrator();
-            if(narrator.active()){
-
-                narrator.say(text,false,Streamer.options.volume/100f);
-            }
-        }catch(Throwable ignored){}
+        int rate=Math.clamp(Streamer.options.rate,-5,5);
+        int volume=Math.clamp(Streamer.options.volume,0,100);
+        if(volume==0||text.isBlank())return;
+        String locale=net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected();
+        String lang=locale.split("_",2)[0];
+        speech.execute(()->{
+            if(Whisper.windows()){windows(text,rate);return;}
+            if(SystemSpeech.speak(text,lang,rate,volume))return;
+            try{
+                if(narrator==null)narrator=Narrator.getNarrator();
+                if(narrator.active())narrator.say(text,false,volume/100f);
+            }catch(Throwable ignored){}
+        });
     }
     private BlockNarration(){}
 }
