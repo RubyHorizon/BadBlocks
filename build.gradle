@@ -1,6 +1,6 @@
 allprojects {
     group='net.rubyhorizon.badblocks'
-    version='0.6.2'
+    version='0.7.0'
     repositories { mavenCentral() }
     tasks.withType(JavaCompile).configureEach { options.release=25; options.encoding='UTF-8' }
 }
